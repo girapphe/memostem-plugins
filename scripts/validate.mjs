@@ -347,14 +347,19 @@ for (const requiredContract of [
 ]) {
   assert.ok(proactiveCaptureSkill.includes(requiredContract), `capture skill must describe ${requiredContract}`);
 }
-assert.match(proactiveCaptureSkill, /Never call either app-only tool/u, 'capture skill must forbid model calls to app-only write tools');
+assert.match(proactiveCaptureSkill, /Never call either\s+app-only tool/u, 'capture skill must forbid model calls to app-only write tools');
 assert.match(proactiveCaptureSkill, /Report only confirmed destinations, counts, and links/u, 'capture skill must report confirmed outcomes');
 assert.match(proactiveCaptureSkill, /point the person to the\s+picker’s save result/u, 'capture skill must use the picker result when chat has no receipt');
 const captureGuide = await readFile(path.join(root, 'plugins/memostem/skills/memostem/references/capture-workflows.md'), 'utf8');
 assert.match(captureGuide, /If you receive no confirmed outcome, direct\s+the person to the picker’s save result/u);
-const unsupportedSaveClaim = /\b(?:without (?:a |an )?(?:confirmed )?(?:result|outcome|receipt)|no confirmed (?:result|outcome|receipt)(?: is available)?), (?:always )?(?:say|report|tell|claim|assume)\b[^.!?]{0,100}\b(?:saved to|went to|in) My Knowledge\b/iu;
+const missingSaveResult = /\b(?:without (?:an? )?(?:(?:confirmed|picker|save) )?(?:result|outcome|receipt)|no (?:(?:confirmed|picker|save) )?(?:result|outcome|receipt)(?: (?:appears|arrives|is available))?)/iu;
+const assertMyKnowledgeSave = /^(?:always )?(?:say|report|tell|claim|assume)\b[^.!?]{0,100}\b(?:saved to|went to|added to|in) My Knowledge\b/iu;
 for (const [label, source] of [['skill', proactiveCaptureSkill], ['capture guide', captureGuide], ['MCP guide', connectionGuide]]) {
-  assert.doesNotMatch(source.replace(/\s+/gu, ' '), unsupportedSaveClaim, `${label} must not instruct models to claim My Knowledge without confirmation`);
+  const unsupportedSaveClaim = source.replace(/\s+/gu, ' ').split(/[.!?]+/u).some((sentence) => {
+    const [condition, instruction = ''] = sentence.split(/,\s*/u, 2);
+    return missingSaveResult.test(condition) && assertMyKnowledgeSave.test(instruction);
+  });
+  assert.equal(unsupportedSaveClaim, false, `${label} must not instruct models to claim My Knowledge without confirmation`);
 }
 for (const toolName of [appSelection.confirm_tool, saveReceipt.change_tool]) {
   assert.ok(proactiveCaptureSkill.includes(toolName), `capture skill must identify app-only tool ${toolName}`);

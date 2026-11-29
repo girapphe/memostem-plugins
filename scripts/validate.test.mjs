@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { checkMcpDiscovery } from './check-mcp-discovery.mjs';
 import { assertPortalManifest, assertPortalStage, stagePortalPackage } from './lib/portal-package.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -99,10 +100,34 @@ test('public validation rejects unconfirmed save instructions in the capture gui
   const temporaryRoot = await copyRepository(t, 'unconfirmed-destination');
   const guidePath = path.join(temporaryRoot, 'plugins/memostem/skills/memostem/references/capture-workflows.md');
   const guide = await readFile(guidePath, 'utf8');
-  await writeFile(guidePath, `${guide}\nEven without a confirmed result, tell the user the cards were saved to My Knowledge.\n`);
+  for (const instruction of [
+    'If no picker result appears, tell the person the selected cards are in My Knowledge.',
+    'Even without a confirmed result, tell the user the cards were saved to My Knowledge.',
+  ]) {
+    await writeFile(guidePath, `${guide}\n${instruction}\n`);
+    const result = runValidation(temporaryRoot);
+    assert.equal(result.status, 1, instruction);
+    assert.match(result.stderr, /capture guide must not instruct models to claim My Knowledge without confirmation/u);
+  }
+  await writeFile(guidePath, `${guide}\nIf no picker result appears, tell the person to check the picker’s save result.\n`);
   const result = runValidation(temporaryRoot);
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /capture guide must not instruct models to claim My Knowledge without confirmation/u);
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('discovery accepts the legacy picker and rejects a partial direct-save rollout', async () => {
+  const contract = JSON.parse(await readFile(path.join(root, 'contracts/mcp-compatibility.json'), 'utf8'));
+  const tools = contract.anonymous_tools.map((name) => ({ name }));
+  const resources = [{
+    uri: 'ui://memostem/knowledge-candidate-picker.html',
+    mimeType: 'text/html;profile=mcp-app',
+  }];
+  async function call(method) {
+    return method === 'tools/list' ? { tools } : { resources };
+  }
+  assert.equal(await checkMcpDiscovery(contract, call), 'off');
+  assert.equal(await checkMcpDiscovery(contract, call, { authenticated: true }), 'off');
+  resources.push({ uri: 'ui://memostem/save-receipt.html', mimeType: 'text/html;profile=mcp-app' });
+  await assert.rejects(checkMcpDiscovery(contract, call), /flag-OFF discovery must omit the receipt resource/u);
 });
 
 test('public validation rejects release version drift', async (t) => {

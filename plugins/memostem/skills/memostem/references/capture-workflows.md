@@ -31,26 +31,33 @@ or accepts a specific proposal to review them, use
 connection check. It validates and previews candidates without saving them.
 Use the same typed-bundle rules below and begin with no selection.
 
-In an MCP Apps-capable host, the person checks candidates and clicks **Save**.
-That click is consent for exactly the checked cards. A
-`selection_required` result only opens the picker. Only the picker calls
-`confirm_knowledge_bundle_selection` with its signed selection. It can save
-eligible checked cards to My Knowledge. Duplicates, cards that need detailed
+In an MCP Apps-capable host, a `selection_required` result only opens the
+picker. The person’s **Add** or **Save** click is consent for exactly the
+checked cards. With direct save disabled, the person clicks
+**Add … selected to MemoStem**. The picker calls
+`create_knowledge_bundle_drafts` and puts the checked cards in Inbox for
+approval.
+
+With direct save enabled, only the picker calls
+`confirm_knowledge_bundle_selection` with its signed selection after the
+person clicks **Save**. It can save eligible checked cards to My Knowledge.
+Duplicates, cards that need detailed
 review, cards blocked by approval quota, changes detected during approval,
 and cards with proposed merges or updates wait in Inbox. If an approval
 fails and can be retried, the card stays pending in Inbox.
 
-If the picker has no usable token or the host clearly rejects confirmation
-before execution and no earlier attempt could have run, the picker offers
-**Save to Inbox**. The person chooses it before the picker calls
-`create_knowledge_bundle_drafts`. If confirmation may have run, the picker
+In the direct-save picker, if no usable token arrives or the host clearly
+rejects confirmation before execution and no earlier attempt could have run,
+the picker offers **Save … selected to Inbox**. The person chooses it before
+the picker calls `create_knowledge_bundle_drafts`. If confirmation may have run, the picker
 keeps the same selection locked and retries the same operation. Follow the
 picker’s guidance to reopen it if the signed selection is invalid or already
 used for different content. Leave these actions in the picker without a
 second chat confirmation or creation call.
 
-The picker shows confirmed titles, locations, reasons where available, and
-links for My Knowledge and Inbox. Report only the destinations, counts, and
+The legacy picker confirms the Inbox save and links to review. The direct-save
+picker can show confirmed titles, locations, reasons where available, and links
+for My Knowledge and Inbox. Report only the destinations, counts, and
 links you receive. When the host relays counts and links without titles,
 keep the report at that level. If you receive no confirmed outcome, direct
 the person to the picker’s save result. To manage cards, the person can use
@@ -64,7 +71,8 @@ material. If the host cannot render the picker, show the returned numbered
 candidates and wait for the person’s explicit selection. A direct request for
 already named material supplies that consent for a chat save. Save those cards
 through the pending creation tools and share their confirmed Inbox review link.
-A replay reports the existing batch’s current locations.
+When a replay provides current locations, report those. If it only provides
+the review link, use the linked batch to verify the current locations.
 
 Keep each picker review within 728 KiB of normalized UTF-8 JSON. Split larger
 reviews into smaller requests and save only the selected candidates in each.

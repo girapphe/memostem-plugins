@@ -27,7 +27,7 @@ save. Follow live tool schemas; do not invent an approval or recovery tool.
 | OAuth absent or expired | Use the host's login/reconsent flow, then check the required scope again. Never request tokens or codes in chat. |
 | Creation timed out or its response is missing | Retry only the same provider, request ID, and unchanged payload. If the original payload or ID is unavailable, stop the retry and explain the uncertainty. |
 | Picker confirmation is uncertain | Point the person to the picker’s save result and the same-selection retry it offers. Keep the original operation in the picker. |
-| The picker offers **Save to Inbox** | Let the person choose that action in the picker. Use the confirmed Inbox link once available. |
+| The picker offers **Add … selected to MemoStem** or **Save … selected to Inbox** | Let the person use the displayed action to save to Inbox. Use the confirmed Inbox link once available. |
 | `created` is false | Report the existing batch and its confirmed current locations. |
 | Count differs from the selected count or response has `isError` | Report the inconsistency and what is actually confirmed. Do not invent missing drafts or retry a modified selection automatically. |
 | A proposed merge target has a stale version | Refresh only the selected context and let the person review the revised proposal; do not guess a replacement target or claim a merge happened. |

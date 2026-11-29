@@ -214,15 +214,17 @@ Silence, continued discussion, an unrelated affirmative, or mere connection of
 the MCP server is not consent. If the requested selection is ambiguous, ask the
 user to narrow it before any write. When the user asks to see or choose among
 candidates, follow [candidate selection](references/capture-workflows.md#let-the-user-choose-among-candidates):
-in an MCP Apps host, the person's **Save** click is consent for only the checked
-candidates, and the App saves them; do not call a creation tool again.
+in an MCP Apps host, the person’s **Add** or **Save** click is consent for only
+the checked candidates. Let the App handle creation.
 
 With a connected account in a host that renders MCP Apps, prefer showing the
 candidates with `review_knowledge_bundle_candidates`, even for a direct save
 request, so the person confirms in the picker. A `selection_required` result
-only presents candidates. The person’s **Save** click can put eligible checked
-cards in My Knowledge. Chat saves through the create tools put new drafts in
-Inbox. Never call either app-only tool yourself. The picker calls
+only presents candidates. With direct save enabled, the person’s **Save** click
+can put eligible checked cards in My Knowledge. With direct save disabled,
+**Add … selected to MemoStem** saves the checked cards to Inbox for approval.
+Chat saves through the create tools put new drafts in Inbox. Never call either
+app-only tool yourself. The picker calls
 `confirm_knowledge_bundle_selection` on the person’s save and the receipt
 calls `change_memostem_saved_card` on their Delete or Restore to My Knowledge action.
 In a text-only host, follow the consented creation path.

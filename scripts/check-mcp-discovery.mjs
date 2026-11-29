@@ -37,6 +37,13 @@ export async function checkMcpDiscovery(contract, call, { authenticated = false 
   }
 
   const confirm = findTool(selection.confirm_tool);
+  assertResource(resources, picker);
+  if (!confirm) {
+    assert.equal(findTool(receipt.change_tool), undefined, 'flag-OFF discovery must omit the receipt action');
+    assert.ok(!resources.some(({ uri }) => uri === receipt.resource_uri), 'flag-OFF discovery must omit the receipt resource');
+    return 'off';
+  }
+
   assertAppTool(confirm, selection.visibility, picker.resource_uri, 'picker confirmation');
   assertFields(confirm.outputSchema, selection.result_fields, 'picker confirmation output fields');
   assert.deepEqual(
@@ -45,7 +52,6 @@ export async function checkMcpDiscovery(contract, call, { authenticated = false 
     'required picker confirmation outputs',
   );
   assert.deepEqual(confirm.outputSchema.properties.status.enum, selection.result_statuses, 'picker confirmation statuses');
-  assertResource(resources, picker);
   assertResource(resources, receipt);
 
   if (authenticated) {
@@ -63,6 +69,7 @@ export async function checkMcpDiscovery(contract, call, { authenticated = false 
       id: 'string', title: 'string', version: 'integer', deleted: 'boolean',
     }, 'receipt output types');
   }
+  return 'on';
 }
 
 export async function readDiscoveryResponse(response, method) {
@@ -90,11 +97,11 @@ async function main() {
     signal: AbortSignal.timeout(15000),
   }), method);
 
-  await checkMcpDiscovery(contract, call());
-  console.log('Anonymous MCP discovery and picker confirmation schema match the contract.');
+  const anonymousMode = await checkMcpDiscovery(contract, call());
+  console.log(`Anonymous MCP discovery matches the flag-${anonymousMode.toUpperCase()} contract.`);
   if (token) {
-    await checkMcpDiscovery(contract, call(token), { authenticated: true });
-    console.log('Authenticated save receipt discovery and schemas match the contract.');
+    const authenticatedMode = await checkMcpDiscovery(contract, call(token), { authenticated: true });
+    console.log(`Authenticated MCP discovery matches the flag-${authenticatedMode.toUpperCase()} contract.`);
   } else {
     console.log('Authenticated receipt check skipped. Set MEMOSTEM_MCP_DISCOVERY_TOKEN to include it.');
   }

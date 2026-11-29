@@ -81,13 +81,15 @@ these bindings in its additive `mcp_apps` section:
 | `review_tool` | `review_knowledge_bundle_candidates` previews identified candidates without saving. |
 | `resource_uri` | The tool's `_meta.ui.resourceUri` resolves to `ui://memostem/knowledge-candidate-picker.html`. |
 | `mime_type` | The resource is served as `text/html;profile=mcp-app`. |
-| `create_tool` | `create_knowledge_bundle_drafts` saves only the checked cards to Inbox when the person chooses **Save to Inbox**. |
+| `create_tool` | `create_knowledge_bundle_drafts` saves only the checked cards as pending drafts in Inbox. The button is **Add … selected to MemoStem** in the legacy picker or **Save … selected to Inbox** when the direct-save picker offers an Inbox save. |
 | `fallback` | `text_selection`: hosts without MCP Apps receive numbered candidates and use the same pending creation tools after explicit selection. |
 
 The additive `mcp_app_selection` section describes the signed confirmation path
-enabled by `MCP_PICKER_DIRECT_SAVE=1`. When the flag is off, the picker uses
-the original Inbox flow, the review issues no selection token, and the
-app-only tools are absent from discovery.
+enabled by `MCP_PICKER_DIRECT_SAVE=1`. When the flag is off, the person checks
+cards and clicks **Add … selected to MemoStem**. The legacy picker calls
+`create_knowledge_bundle_drafts` and shows the pending Inbox result. The
+review issues no selection token and discovery omits both app-only save tools
+and the save receipt resource.
 
 | Contract field | Hosted behavior |
 | --- | --- |
@@ -97,7 +99,7 @@ app-only tools are absent from discovery.
 | `approval` | The stored batch must match the signed selection, including content, relationships, and evidence. Eligible checked cards go to My Knowledge through the normal owner approval checks. Reusing a token for different content fails verification. |
 | `result_statuses` | `approved`, `partial`, `pending`, or `inactive` describe the current batch. Consult `destinations` for each card’s actual location, including later lifecycle changes. |
 | `result_fields` | `status`, `batch_id`, `created`, `bundle_count`, `approved_count`, `pending_count`, optional `duplicate_count`, `failed_count`, `destinations`, `saved_cards`, `receipt_path`, `receipt_url`, `candidates`, `knowledge_path`, `knowledge_url`, `review_path`, `review_url`, and `review_flags`. |
-| `fallback_tool` | When there is no selection token, the picker offers **Save to Inbox**. If the host definitively rejects confirmation before execution and no earlier attempt could have run, the picker offers the same choice and calls `create_knowledge_bundle_drafts` after the person clicks it. |
+| `fallback_tool` | With direct save enabled, the picker offers **Save … selected to Inbox** if it receives no selection token or the host definitively rejects confirmation before execution and no earlier attempt could have run. The person clicks that button before the picker calls `create_knowledge_bundle_drafts`. |
 
 The receipt lists each confirmed title and current location and provides links
 to the relevant MemoStem pages. Cards left in Inbox can carry a `reason` of
@@ -150,11 +152,12 @@ result. A picker save already has the person’s consent and needs no second
 creation call or chat confirmation.
 
 The public validator checks the documented bindings and app-only visibility.
-Run `npm run check:mcp-discovery` to compare the contract with the deployed
-server’s actual discovery schemas and resources. Set
+Run `npm run check:mcp-discovery` to validate the deployed server’s observed
+flag-ON or flag-OFF discovery shape. Both modes include the candidate picker
+resource. Flag ON includes confirmation and receipt metadata. Flag OFF omits
+both app-only save tools and the receipt resource. Set
 `MEMOSTEM_MCP_DISCOVERY_TOKEN` to a MemoStem token with `knowledge:drafts:create`
-to include authenticated receipt-tool verification. This check reads tool and
-resource metadata.
+to verify authenticated discovery, including the receipt action when enabled.
 The app’s compatibility and browser tests exercise the hosted bindings and save
 flow. Verify rendering, selected-only saves, receipt actions, and fallback
 behavior in each authenticated host before updating directory listings.
