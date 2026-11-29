@@ -125,9 +125,29 @@ test('discovery accepts the legacy picker and rejects a partial direct-save roll
     return method === 'tools/list' ? { tools } : { resources };
   }
   assert.equal(await checkMcpDiscovery(contract, call), 'off');
-  assert.equal(await checkMcpDiscovery(contract, call, { authenticated: true }), 'off');
   resources.push({ uri: 'ui://memostem/save-receipt.html', mimeType: 'text/html;profile=mcp-app' });
   await assert.rejects(checkMcpDiscovery(contract, call), /flag-OFF discovery must omit the receipt resource/u);
+});
+
+test('authenticated legacy discovery requires both captured picker tool bindings', async () => {
+  const contract = JSON.parse(await readFile(path.join(root, 'contracts/mcp-compatibility.json'), 'utf8'));
+  const { read_only: readOnly, draft_write: draftWrite } = JSON.parse(await readFile(
+    new URL('./fixtures/legacy-authenticated-discovery.json', import.meta.url), 'utf8',
+  ));
+  const check = (response) => checkMcpDiscovery(
+    contract,
+    async (method) => method === 'tools/list' ? { tools: response.tools } : { resources: response.resources },
+    { authenticated: true },
+  );
+  await assert.rejects(check(readOnly), /authenticated picker review must bind the picker resource/u);
+  assert.equal(await check(draftWrite), 'off');
+
+  const withoutCreate = draftWrite.tools.filter(({ name }) => name !== 'create_knowledge_bundle_drafts');
+  await assert.rejects(check({ ...draftWrite, tools: withoutCreate }), /authenticated picker creation must be app-visible/u);
+
+  const review = draftWrite.tools.find(({ name }) => name === 'review_knowledge_bundle_candidates');
+  review._meta.ui.visibility = ['app'];
+  await assert.rejects(check(draftWrite), /authenticated picker review must be model-visible/u);
 });
 
 test('public validation rejects release version drift', async (t) => {

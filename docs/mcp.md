@@ -157,7 +157,8 @@ flag-ON or flag-OFF discovery shape. Both modes include the candidate picker
 resource. Flag ON includes confirmation and receipt metadata. Flag OFF omits
 both app-only save tools and the receipt resource. Set
 `MEMOSTEM_MCP_DISCOVERY_TOKEN` to a MemoStem token with `knowledge:drafts:create`
-to verify authenticated discovery, including the receipt action when enabled.
+to verify authenticated discovery. Both modes check the review and creation
+tool bindings when authenticated. Flag ON also checks the receipt action.
 The app’s compatibility and browser tests exercise the hosted bindings and save
 flow. Verify rendering, selected-only saves, receipt actions, and fallback
 behavior in each authenticated host before updating directory listings.

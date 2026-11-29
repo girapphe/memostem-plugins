@@ -26,7 +26,13 @@ export async function checkMcpDiscovery(contract, call, { authenticated = false 
   const [{ tools }, { resources }] = await Promise.all([call('tools/list'), call('resources/list')]);
   const findTool = (name) => tools.find((tool) => tool.name === name);
 
-  if (!authenticated) {
+  if (authenticated) {
+    const review = findTool(picker.review_tool)?._meta?.ui;
+    const create = findTool(picker.create_tool)?._meta?.ui;
+    assert.equal(review?.resourceUri, picker.resource_uri, 'authenticated picker review must bind the picker resource (requires knowledge:drafts:create)');
+    assert.ok(Array.isArray(review.visibility) && review.visibility.includes('model'), 'authenticated picker review must be model-visible');
+    assert.ok(Array.isArray(create?.visibility) && create.visibility.includes('app'), 'authenticated picker creation must be app-visible (requires knowledge:drafts:create)');
+  } else {
     assert.equal(contract.anonymous_tools_scope, 'required_model_visible_discovery_subset');
     for (const name of contract.anonymous_tools) {
       const tool = findTool(name);
@@ -103,7 +109,7 @@ async function main() {
     const authenticatedMode = await checkMcpDiscovery(contract, call(token), { authenticated: true });
     console.log(`Authenticated MCP discovery matches the flag-${authenticatedMode.toUpperCase()} contract.`);
   } else {
-    console.log('Authenticated receipt check skipped. Set MEMOSTEM_MCP_DISCOVERY_TOKEN to include it.');
+    console.log('Authenticated discovery skipped. Set MEMOSTEM_MCP_DISCOVERY_TOKEN to include it.');
   }
 }
 
