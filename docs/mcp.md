@@ -3,10 +3,10 @@
 MemoStem captures independently teachable general knowledge from AI conversations.
 A connected client can suggest one reusable idea at a natural stopping point,
 but MemoStem accepts only concise material a person clearly agrees to select
-from the current conversation. Model tool calls save that material as private
-pending drafts and keep approval inside MemoStem; only the person's own Add
-click in the hosted candidate picker can save straight to My Knowledge. It does
-not ingest a full conversation archive.
+from the current conversation. Chat saves create private drafts in Inbox for
+approval. A person's **Save** click in the hosted picker can send eligible
+checked cards straight to My Knowledge. MemoStem accepts only the selected
+knowledge.
 
 ## Endpoint and tools
 
@@ -40,16 +40,12 @@ Protected tools are exposed from the scopes the signed-in owner grants:
 - `get_draft_batch_status` with `knowledge:drafts:status`
 - `review_knowledge_bundle_candidates` with `knowledge:drafts:create`
 
-The hosted picker can also call the app-only
-`confirm_knowledge_bundle_selection` tool (see the next section). Hosts do not
-list it to the model, and models must never call it.
-
-Model-callable creation tools (`create_knowledge_bundle_drafts`,
-`create_card_drafts`, and the guest shelf) save only private pending drafts.
-They do not auto-approve knowledge or write to the public graph. Every logged-in owner may grant the
-separate context scope; no administrator override is required. A draft-only
-client does not receive the read tool, and a context-only client does not
-receive creation tools.
+With picker direct save enabled, the hosted App can call
+`confirm_knowledge_bundle_selection` and `change_memostem_saved_card`. Both
+declare app-only visibility and require proof from the corresponding App view.
+The connected create tools put new drafts in private Inbox for owner approval.
+Guest saves stay on the temporary shelf and move to Inbox after claim. A
+draft-only grant enables creation, and a separate context grant enables retrieval.
 
 Catalog and search responses are bounded discovery data. Use
 `get_knowledge_context` only after choosing exact item IDs; it can combine
@@ -76,49 +72,78 @@ these bindings in its additive `mcp_apps` section:
 | `review_tool` | `review_knowledge_bundle_candidates` previews identified candidates without saving. |
 | `resource_uri` | The tool's `_meta.ui.resourceUri` resolves to `ui://memostem/knowledge-candidate-picker.html`. |
 | `mime_type` | The resource is served as `text/html;profile=mcp-app`. |
-| `create_tool` | When no selection token reached the picker, clicking Add calls `create_knowledge_bundle_drafts` through the host's MCP Apps bridge with only selected candidates; they wait as pending drafts in Candidate Inbox. |
-| `fallback` | `text_selection`: hosts without UI receive candidate text and wait for an explicit selection before creation. |
+| `create_tool` | `create_knowledge_bundle_drafts` saves only the checked cards to Inbox when the person chooses **Save to Inbox**. |
+| `fallback` | `text_selection`: hosts without MCP Apps receive numbered candidates and use the same pending creation tools after explicit selection. |
 
-The additive `mcp_app_selection` section records the direct-save path:
+The additive `mcp_app_selection` section describes the signed confirmation path
+enabled by `MCP_PICKER_DIRECT_SAVE=1`. When the flag is off, the picker uses
+the original Inbox flow, the review issues no selection token, and the
+app-only tools are absent from discovery.
 
 | Contract field | Hosted behavior |
 | --- | --- |
-| `confirm_tool` | With a selection token, clicking Add calls `confirm_knowledge_bundle_selection` with only the checked candidates. |
-| `visibility` | `["app"]`: the tool is registered with `_meta.ui.visibility: ["app"]`, so MCP Apps hosts do not list it to the model. Models must never call it. |
-| `token_source` | `review_tool_result_meta`: `review_knowledge_bundle_candidates` returns a server-signed `selection_token` only in result `_meta`, never in `content` or `structuredContent`. It is bound to the owner, the authenticated MCP connection, the review `request_id`, the provenance, a random nonce, and a digest of each rendered candidate's content and relationships, and expires after 2 hours. The picker may submit any subset of the rendered candidates; the only relationships it may drop are draft-to-draft relations that target unchecked candidates, so removing or altering any other relationship fails verification. A missing, forged, expired, other-owner, other-connection, other-review, other-provenance, or altered token is rejected before anything is written. The server, not the picker, derives the one request ID a token may create, so an unchanged selection retries the same batch and re-reads its final state. A different selection using that token is refused without approving anything. |
-| `approval` | `owner_inbox_approval_checks`: the server creates the batch with the normal draft checks, then approves each draft through the same owner approval the web and mobile Inbox use, and only when the stored batch equals the signed submission exactly: the same client IDs, full stored content, relationships, and source evidence. Any difference approves nothing. A draft those checks decline (review flags, evidence or relations needing detailed review, quota, a stale version) stays pending. |
-| `result_statuses` | `approved` (every selected item is in My Knowledge), `partial` (some approved, the rest pending in Candidate Inbox), or `pending` (none approved). |
-| `result_fields` | `status`, `batch_id`, `created`, `bundle_count`, `approved_count`, `pending_count`, `failed_count`, `candidates` (each `client_bundle_id` with `approved` = in My Knowledge, `pending` = left in Candidate Inbox, or `failed` = unexpected approval error, still pending in Candidate Inbox and retryable from the picker on the same operation), `knowledge_path` (`/my-knowledge`), `knowledge_url`, `review_path`, `review_url`, and `review_flags`. The server may add fields; these must remain. If the final state cannot be read, the call fails as retryable instead of reporting counts. |
-| `fallback_tool` | The picker uses `create_knowledge_bundle_drafts`, and everything stays pending in Candidate Inbox, only when it has no token (a host that does not forward result `_meta` to the view, or a server without a signing secret) or when the host refuses the confirm call before the server runs it: a JSON-RPC method-not-found error, or an error saying the tool is unknown, unavailable, or not allowed to be called (for example a published directory app that still serves the tool list captured at review time), provided no earlier confirm attempt for that operation could have executed. After one such fallback the picker uses the Inbox path for the rest of that view. A result the server produced (marked with `_meta["memostem/server_result"]`) never falls back: the selection can be edited and added again only if the server marked the refusal with `_meta["memostem/not_committed"]` and no earlier confirm attempt for that operation could have executed. The picker pins the operation (payload and token) before its first confirm call. A lost response, a timeout, a server error that may have committed, a malformed result, or `failed` candidates keep the current operation pinned. For the current review, an ambiguous result is retried once automatically. If the outcome remains unresolved, the selection stays locked and manual retries resend the same payload and token. The Inbox tool is never used for a pinned operation. Because the server derives one request ID per token, retrying an operation never creates a second batch. |
+| `confirm_tool` | Only the picker calls `confirm_knowledge_bundle_selection` after the person chooses the cards and clicks **Save**. A review with `status: "selection_required"` only presents the selection. |
+| `visibility` | `_meta.ui.visibility: ["app"]`. Models must never call either app-only tool. |
+| `token_source` | The review returns the signed token in result `_meta["memostem/app_selection_token"]`. The token expires after two hours and binds the owner, connection, provider, review request, provenance, and rendered candidates. The picker can submit a subset and drop only draft relations to unchecked candidates. |
+| `approval` | The stored batch must match the signed selection, including content, relationships, and evidence. Eligible checked cards go to My Knowledge through the normal owner approval checks. Reusing a token for different content fails verification. |
+| `result_statuses` | `approved`, `partial`, `pending`, or `inactive` describe the current batch. Consult `destinations` for each card’s actual location, including later lifecycle changes. |
+| `result_fields` | `status`, `batch_id`, `created`, `bundle_count`, `approved_count`, `pending_count`, optional `duplicate_count`, `failed_count`, `destinations`, `saved_cards`, `receipt_path`, `receipt_url`, `candidates`, `knowledge_path`, `knowledge_url`, `review_path`, `review_url`, and `review_flags`. |
+| `fallback_tool` | When there is no selection token, the picker offers **Save to Inbox**. If the host definitively rejects confirmation before execution and no earlier attempt could have run, the picker offers the same choice and calls `create_knowledge_bundle_drafts` after the person clicks it. |
 
-Picker reviews accept up to 728 KiB of normalized UTF-8 JSON. Split larger
-reviews into smaller requests. The confirmation arguments are limited to
-767 KiB, and the full JSON-RPC request is limited to 768 KiB. This leaves room
-for the signed token, generated IDs, and the JSON-RPC envelope. The picker
-ignores confirmation responses from a previous review. Those responses cannot
-change the current selection or trigger an Inbox fallback.
+The receipt lists each confirmed title and current location and provides links
+to the relevant MemoStem pages. Cards left in Inbox can carry a `reason` of
+`duplicate`, `review`, `limit` (approval quota), `stale` (the candidate or a
+related card changed during approval), `skipped` (proposed merge or update), or
+`retry` (approval failed and can be retried). Each `destinations` entry has
+`client_id`, `title`, `location`, and optional `item_id` and `reason`.
+The `candidates` summaries use `client_bundle_id` and `status` of
+`approved`, `pending`, `failed`, or `inactive`. `failed_count` is included in
+`pending_count`. Use `review_url` for Inbox and `knowledge_url` for My Knowledge.
 
-Start with no selected items. Preview details, select the items to keep, then
-click Add. The click is the person's consent for exactly the checked items; the
-assistant must not repeat creation or ask for another chat confirmation. The
-picker shows where the items actually went: "saved to My Knowledge", "sent to
-Candidate Inbox for review", or a split of both, with matching links. After
-a successful save, a host that supports MCP Apps model context updates also receives
-a short picker result for the model: the status, the My Knowledge and Inbox
-counts, and their links, with no card content. The assistant reports only what
-such a result or a real tool result says; on a host without model-context
-support, or before the result arrives, it points the person to the picker's
-message instead of guessing. Reviewing
-candidates alone does not save them, and nothing is enrolled in practice. Host
-tool-approval controls still apply.
+If a confirmation might have run, the picker keeps the selection locked and
+retries the same payload and token. It retries an ambiguous response once
+automatically and keeps the same operation for manual retry if needed.
+A server refusal marked `memostem/not_committed` can unlock the selection
+when no earlier attempt may have run. Follow the picker’s guidance to reopen
+it when the signed selection is invalid or already used for different content.
+Results marked `memostem/server_result` never trigger an Inbox fallback.
 
-The public validator rejects missing or changed UI bindings, an app-only tool
-listed or visible to the model, and a fallback other than the pending creation
-tool. The private
-application's compatibility check verifies the bindings against the MCP server;
-its browser tests exercise picker behavior. Neither check substitutes for an
-authenticated session in each supported host. Record actual rendering,
-selected-only creation, and text fallback separately for each host.
+Picker reviews accept at most 728 KiB of normalized UTF-8 JSON. Split larger
+reviews. Confirmation arguments are limited to 767 KiB and the full JSON-RPC
+request to 768 KiB. The picker ignores confirmation responses from an older
+review.
+
+The additive `mcp_save_receipt` section records the app-only
+`change_memostem_saved_card` tool and its
+`ui://memostem/save-receipt.html` resource (`text/html;profile=mcp-app`).
+When the owner clicks **Delete** or **Restore to My Knowledge**, the receipt
+sends its signed `receipt_token`, `batch_id`, `item_id`, expected `version`,
+and `delete` or `restore` action. The token comes from the confirmation’s
+`_meta["memostem/save_receipt_token"]` and is bound to the owner, connection,
+and batch. The tool requires
+`knowledge:drafts:create` and returns the card’s `id`, `title`, `version`,
+and `deleted` state. The owner can also manage saved cards through
+`receipt_url` under `/my-knowledge/saves/{batchId}`, including restoration
+within the 14-day Trash recovery window.
+
+For a chat save, call `create_knowledge_bundle_drafts` or `create_card_drafts`
+with the explicitly agreed selection. New drafts wait in Inbox. With the
+flag enabled, both tools return the persisted `status` and `destinations` along
+with `batch_id`, `created`, `bundle_count` or `draft_count`, `review_path`,
+`review_url`, and `review_flags`. A replay reports the existing batch’s current
+state. With the flag off, these tools return their original pending-only shape.
+
+Report only confirmed destinations, counts, and links. Some hosts relay the
+picker’s counts and links through `updateModelContext` without card titles.
+Name individual cards only when the result confirms their titles and locations.
+If chat receives no confirmed outcome, point the person to the picker’s save
+result. A picker save already has the person’s consent and needs no second
+creation call or chat confirmation.
+
+The public validator checks the documented bindings and app-only visibility.
+The app’s compatibility and browser tests exercise the hosted bindings and save
+flow. Verify rendering, selected-only saves, receipt actions, and fallback
+behavior in each authenticated host before updating directory listings.
 
 ## Browse approved cards (MCP Apps)
 
@@ -281,13 +306,12 @@ Public catalog submission is a separate distribution path (a PR to
 3. Ask "Save this explanation of EUV as one atomic memo draft" / "방금 설명한
    EUV 원리를 메모 초안 하나로 저장해 줘." Save only that selected general
    knowledge, then report the actual pending count and review link.
-4. If choosing candidates, start with no selection. An MCP Apps Add click saves
-   only checked candidates, straight to My Knowledge when the picker received a
-   selection token and otherwise as pending drafts; never create them again
-   afterward. Without Apps, show the numbered result and await explicit text
-   selection; those drafts stay pending in Candidate Inbox.
-5. Review/approve in MemoStem, then connect another host to the same owner and
-   retrieve the approved item. No raw conversation crosses between hosts.
+4. If choosing candidates, start with no selection. Check that the picker saves
+   only the selected cards and shows each confirmed destination and review link.
+   If the host only shows the numbered result, wait for explicit text selection
+   and confirm that the new drafts appear in Inbox.
+5. Approve any pending cards in Inbox, then connect another host to the same
+   owner and retrieve the approved item. No raw conversation crosses between hosts.
 
 ## Secondary coding channels
 
@@ -446,10 +470,9 @@ listing are separate distribution states.
   or ambient workspace context.
 - Treat context reads as owner-scoped retrieval, not permission to enumerate
   another user's IDs or bypass lifecycle filters.
-- Draft creation is not approval. Review, edit, merge, update, ignore, or save
-  every pending candidate in MemoStem. The only exception is the person's own
-  Add click in the hosted picker, which the server verifies with a signed
-  selection token before approving through the normal owner checks.
+- The owner reviews and resolves pending candidates in MemoStem. Direct
+  approval requires the person's own **Save** click in the hosted picker.
+  The server verifies the signed selection and runs the normal owner checks.
 - The plugin repository contains only connection metadata and workflow
   instructions. The hosted private application enforces authentication,
   authorization, owner scoping, rate limits, and persistence.

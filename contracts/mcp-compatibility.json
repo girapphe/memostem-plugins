@@ -63,7 +63,8 @@
     "result_statuses": [
       "approved",
       "partial",
-      "pending"
+      "pending",
+      "inactive"
     ],
     "result_fields": [
       "status",
@@ -72,7 +73,12 @@
       "bundle_count",
       "approved_count",
       "pending_count",
+      "duplicate_count",
       "failed_count",
+      "destinations",
+      "saved_cards",
+      "receipt_path",
+      "receipt_url",
       "candidates",
       "knowledge_path",
       "knowledge_url",
@@ -82,6 +88,25 @@
     ],
     "knowledge_path": "/my-knowledge",
     "fallback_tool": "create_knowledge_bundle_drafts"
+  },
+  "mcp_save_receipt": {
+    "change_tool": "change_memostem_saved_card",
+    "visibility": [
+      "app"
+    ],
+    "resource_uri": "ui://memostem/save-receipt.html",
+    "mime_type": "text/html;profile=mcp-app",
+    "token_source": "confirm_tool_result_meta",
+    "actions": [
+      "delete",
+      "restore"
+    ],
+    "result_fields": [
+      "id",
+      "title",
+      "version",
+      "deleted"
+    ]
   },
   "onboarding_resource_uri": "ui://memostem/onboarding.html"
 }

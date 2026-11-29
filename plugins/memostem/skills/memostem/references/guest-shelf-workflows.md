@@ -23,9 +23,8 @@ arguments. Never quote, summarize, log, display, or put it in a URL. Only the
 separate short-lived `review_url` is meant to be shared with the person. It
 opens a mobile or desktop web confirmation screen before the read-only shelf.
 Report the actual `persisted`, `card_count`, `remaining_capacity`, and
-`expires_at`. Do not call a guest card approved, saved to an account, or in My
-Knowledge. Guest capture has no picker or direct-save path; every guest card
-stays pending until the owner connects and reviews it.
+`expires_at`, and share the returned `review_url`. Guest cards stay on the
+temporary shelf until claimed into the account’s private Inbox for approval.
 
 ## Reopen the shelf
 
@@ -44,10 +43,9 @@ person agrees to connect, call `claim_guest_knowledge_workspace` with the same
 private workspace token. Its OAuth challenge starts the host connection flow;
 the new grant needs `openid`, `knowledge:drafts:create`,
 `knowledge:context:read`, and `knowledge:drafts:status`. After consent, retry
-the same claim. Report `claimed_draft_count` and `review_path` only from its
-successful response. The claimed cards remain private pending drafts until
-the owner reviews them. Do not create a duplicate account draft for the same
-guest selection.
+the same claim. Use the successful response’s `claimed_draft_count` and
+`review_path` to report the cards waiting in Inbox and link to review. The
+claim itself transfers the selection, so reuse its result for status checks.
 
 ## Transient checks
 

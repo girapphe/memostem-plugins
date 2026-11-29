@@ -31,42 +31,40 @@ or accepts a specific proposal to review them, use
 connection check. It validates and previews candidates without saving them.
 Use the same typed-bundle rules below and begin with no selection.
 
-In an MCP Apps-capable host, the person checks candidates and clicks Add. That
-click is consent to save only the checked candidates; do not ask for a second
-chat confirmation or call a creation tool again after the App saves. When the
-server issued a selection token with the rendered picker, the App calls the
-app-only `confirm_knowledge_bundle_selection` tool and the checked items go
-straight to My Knowledge, except any that the normal approval checks decline,
-which stay pending in Candidate Inbox. Without a token (for example a host that
-does not forward result `_meta` to the view), or when the host rejects the
-app-only tool as unknown before the server runs it and no earlier confirm
-attempt for the operation could have executed, the App calls
-`create_knowledge_bundle_drafts` and every checked item waits in Candidate
-Inbox. When a confirm attempt may have run, the picker locks the selection on
-an unresolved result. Retrying resends the same operation without creating a
-second batch.
-Never call `confirm_knowledge_bundle_selection` yourself; it is not a model
-tool and rejects calls without the picker's signed token.
+In an MCP Apps-capable host, the person checks candidates and clicks **Save**.
+That click is consent for exactly the checked cards. A
+`selection_required` result only opens the picker. Only the picker calls
+`confirm_knowledge_bundle_selection` with its signed selection. It can save
+eligible checked cards to My Knowledge. Duplicates, cards that need detailed
+review, cards blocked by approval quota, changes detected during approval,
+and cards with proposed merges or updates wait in Inbox. If an approval
+fails and can be retried, the card stays pending in Inbox.
 
-The picker shows the actual outcome with links to My Knowledge or Candidate
-Inbox. On hosts that support model context updates it also gives you a
-"MemoStem picker result" note with `status`, the My Knowledge count, the Inbox
-count, and links. Report "saved to My Knowledge" or "sent to Candidate Inbox
-for review" only from that note or a result you actually saw (`status`
-`approved`, `partial`, or `pending` with `approved_count`, `pending_count`,
-and `failed_count`; each entry in `candidates` is `approved`, `pending`, or
-`failed`, and a failed item stays pending in Candidate Inbox and keeps a
-retry action in the picker); otherwise point the person to the picker's message. Previewing candidates alone is never a
-successful save.
+If the picker has no usable token or the host clearly rejects confirmation
+before execution and no earlier attempt could have run, the picker offers
+**Save to Inbox**. The person chooses it before the picker calls
+`create_knowledge_bundle_drafts`. If confirmation may have run, the picker
+keeps the same selection locked and retries the same operation. Follow the
+picker’s guidance to reopen it if the signed selection is invalid or already
+used for different content. Leave these actions in the picker without a
+second chat confirmation or creation call.
 
-Because only the picker can save straight to My Knowledge, prefer the picker
-in an MCP Apps host even for a direct request to save already named material:
-show those candidates, already identified, and let the person confirm with Add.
-If the host does not render the App, or the person says no picker appeared,
-show the returned numbered candidates, ask which to keep, and create only that
-selection after a clear reply; for a direct request to save already named
-material in a text-only host, proceed with the creation path below without an
-extra selection step. Drafts created this way stay pending in Candidate Inbox.
+The picker shows confirmed titles, locations, reasons where available, and
+links for My Knowledge and Inbox. Report only the destinations, counts, and
+links you receive. When the host relays counts and links without titles,
+keep the report at that level. If you receive no confirmed outcome, direct
+the person to the picker’s save result. To manage cards, the person can use
+the receipt’s **Delete** and **Restore to My Knowledge** actions or open the
+returned web receipt.
+The app-only `change_memostem_saved_card` tool is reserved for those receipt
+actions.
+
+Prefer the picker in an MCP Apps host even for a direct request to save named
+material. If the host cannot render the picker, show the returned numbered
+candidates and wait for the person’s explicit selection. A direct request for
+already named material supplies that consent for a chat save. Save those cards
+through the pending creation tools and share their confirmed Inbox review link.
+A replay reports the existing batch’s current locations.
 
 Keep each picker review within 728 KiB of normalized UTF-8 JSON. Split larger
 reviews into smaller requests and save only the selected candidates in each.

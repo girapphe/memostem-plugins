@@ -214,17 +214,18 @@ Silence, continued discussion, an unrelated affirmative, or mere connection of
 the MCP server is not consent. If the requested selection is ambiguous, ask the
 user to narrow it before any write. When the user asks to see or choose among
 candidates, follow [candidate selection](references/capture-workflows.md#let-the-user-choose-among-candidates):
-in an MCP Apps host, the person's Add click is consent for only the checked
+in an MCP Apps host, the person's **Save** click is consent for only the checked
 candidates, and the App saves them; do not call a creation tool again.
 
 With a connected account in a host that renders MCP Apps, prefer showing the
 candidates with `review_knowledge_bundle_candidates`, even for a direct save
-request, so the person confirms in the picker: their Add click can save the
-checked items straight to My Knowledge, while a model creation call always
-lands in Candidate Inbox as pending. Never call
-`confirm_knowledge_bundle_selection` yourself; it is app-only, used solely by
-the picker's Add click, and a model call is rejected. In a text-only host,
-continue with the creation tools.
+request, so the person confirms in the picker. A `selection_required` result
+only presents candidates. The person’s **Save** click can put eligible checked
+cards in My Knowledge. Chat saves through the create tools put new drafts in
+Inbox. Never call either app-only tool yourself. The picker calls
+`confirm_knowledge_bundle_selection` on the person’s save and the receipt
+calls `change_memostem_saved_card` on their Delete or Restore to My Knowledge action.
+In a text-only host, follow the consented creation path.
 
 ## Connection, guest shelf, and account rules
 
@@ -298,33 +299,23 @@ both a memo and a flashcard; by default create only the concept.
 
 ## Confirm the result without duplicating it
 
-Report where the knowledge actually went, only from a real result: "saved to
-My Knowledge" or "sent to Candidate Inbox for review". Never assume either.
+Report only confirmed destinations, counts, and links. After the picker saves,
+use the confirmed tool result or the picker’s relayed counts and links. Name
+cards only when the result confirms both their titles and destinations. If
+chat receives no confirmed outcome, point the person to the
+picker’s save result. A mixed result can include both My Knowledge and Inbox.
+Use each returned destination and reason. Follow
+[candidate selection](references/capture-workflows.md#let-the-user-choose-among-candidates)
+for Inbox fallback and picker retries.
 
-Read the real tool response. A successful bundle response has `status:
-"pending"`, `batch_id`, `bundle_count`, `created`, and `review_path`;
-`create_card_drafts` uses `draft_count` instead. Check that the count matches
-the submitted selection. Report that the drafts are private and pending in
-Candidate Inbox, give the returned count and review path on
-`https://www.memostem.com`, and do not describe them as approved, canonical,
-published, or added to practice. Guest shelf cards are likewise never in My
-Knowledge.
-
-After a picker Add click, the picker itself shows the outcome. A
-`confirm_knowledge_bundle_selection` result with `status: "approved"` means
-`approved_count` items were saved to My Knowledge; `"partial"` means
-`approved_count` were saved and `pending_count` wait in Candidate Inbox;
-`"pending"` means all of them wait in Candidate Inbox. `failed_count` items
-hit an unexpected approval error and stay pending in Candidate Inbox; the
-picker offers a retry for them on the same operation, and the person can also
-review them in the Inbox. A picker without a selection token saves through
-`create_knowledge_bundle_drafts`, which is always pending. The picker can also
-use that path if the host rejects the confirm call before it runs and no
-earlier confirm attempt for the operation could have executed. Where the host
-supports it, the picker then adds a "MemoStem picker result" note to your
-context with the status, the My Knowledge and Inbox counts, and links; report
-from that note. If no such note or result reached you, tell the person to check
-the picker's message or links rather than claiming either outcome.
+For chat saves, use the returned `status`, `destinations` when available,
+`bundle_count` (or `draft_count` for `create_card_drafts`) and `review_url`.
+New drafts stay private and pending in Inbox until approval. Replays can
+report a different current location. For an older pending-only result, give
+the confirmed count and use the returned `review_path` on
+`https://www.memostem.com` if needed.
+Report guest saves as temporary shelf saves and successful claims as pending
+Inbox drafts. Share the returned review link.
 
 If `created` is false, report the existing batch rather than new drafts. For a
 timeout or uncertain result, retry only with the same provider, `request_id`,

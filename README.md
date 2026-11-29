@@ -105,16 +105,12 @@ retrieval rules on every host.
 - Selection first: “Show me candidates for the weather concepts we discussed
   so I can choose which to keep.”
 
-In an MCP Apps-capable host with a connected account, check candidates and click
-Add. That click saves only the selected items, straight to My Knowledge where
-the host supports it; anything that needs another look, or every item on a host
-that does not pass the picker its selection token, waits in Candidate Inbox. The
-picker tells you which happened, and no second chat confirmation is needed. If
-the host shows a text list instead, reply with the candidates to keep; those
-become pending drafts to read, edit, and approve in Candidate Inbox. Previewing
-does not save anything, and nothing is enrolled in practice. The assistant
-reports only the result it actually received and never calls the picker's
-app-only save tool itself.
+When the picker offers direct save, eligible cards you select go to private
+My Knowledge. Duplicates, cards that need review, and chat saves wait in Inbox
+for your approval. If the picker offers **Save to Inbox**, choose it to save
+the selection for later review. The picker result shows each card’s location
+and links to the relevant page. In a text-only host, reply with the candidates
+you want to save to Inbox. Previewing alone saves nothing.
 The picker UI is served by the hosted MCP server; see the
 [MCP Apps contract and host requirements](docs/mcp.md#interactive-candidate-picker-mcp-apps).
 
@@ -289,12 +285,10 @@ private pending review after consent. `validate_knowledge_bundle` and
   save from the current conversation. Each bundle must use
   `knowledge_scope: "general_knowledge"`.
 - `review_knowledge_bundle_candidates`: present a bounded candidate selection
-  before creation; an MCP Apps Add action or an explicit text selection passes
-  only the chosen candidates on. In the picker, Add calls the app-only
-  `confirm_knowledge_bundle_selection` (never listed to or called by the model)
-  with a server-signed selection token, saving the checked items to My
-  Knowledge through the normal approval checks; without a token it falls back
-  to pending draft creation.
+  before creation. The person chooses the cards and clicks **Save**. Only the
+  picker calls `confirm_knowledge_bundle_selection` with its signed selection.
+  The picker confirms where each card went. In chat, use the confirmed result
+  when available or direct the person to the picker’s save result.
 - `create_card_drafts`: compatible concept-card draft creation.
 - `get_draft_batch_status`: with `knowledge:drafts:status`, read whether each
   submitted draft is still pending or was approved, merged, updated, or ignored
@@ -309,7 +303,7 @@ was permanently deleted. No context response contains raw conversation history.
 
 An optional `resolution_proposal` contains a complete proposed final card,
 target version, source item IDs, change summary, and reason. It is never a
-partial patch or a completed merge. Model-called draft creation cannot approve knowledge, publish to the public graph, or retain
+partial patch or a completed merge. Draft creation cannot approve knowledge, publish to the public graph, or retain
 a conversation transcript. Question-and-answer cards use answered `question`
 bundles; they do not automatically enroll in practice. See the
 [working payload example](plugins/memostem/skills/memostem/references/atomic-memo-flashcard.json)
