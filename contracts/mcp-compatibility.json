@@ -28,6 +28,7 @@
     "search_knowledge",
     "review_knowledge_bundle_candidates"
   ],
+  "anonymous_tools_scope": "required_model_visible_discovery_subset",
   "anonymous_tools": [
     "check_memostem_connection",
     "claim_guest_knowledge_workspace",
@@ -52,6 +53,68 @@
     "mime_type": "text/html;profile=mcp-app",
     "create_tool": "create_knowledge_bundle_drafts",
     "fallback": "text_selection"
+  },
+  "mcp_app_selection": {
+    "confirm_tool": "confirm_knowledge_bundle_selection",
+    "visibility": [
+      "app"
+    ],
+    "token_source": "review_tool_result_meta",
+    "approval": "owner_inbox_approval_checks",
+    "result_statuses": [
+      "approved",
+      "partial",
+      "pending",
+      "inactive"
+    ],
+    "result_fields": [
+      "status",
+      "batch_id",
+      "created",
+      "bundle_count",
+      "approved_count",
+      "pending_count",
+      "duplicate_count",
+      "failed_count",
+      "destinations",
+      "saved_cards",
+      "receipt_path",
+      "receipt_url",
+      "candidates",
+      "knowledge_path",
+      "knowledge_url",
+      "review_path",
+      "review_url",
+      "review_flags"
+    ],
+    "knowledge_path": "/my-knowledge",
+    "fallback_tool": "create_knowledge_bundle_drafts"
+  },
+  "mcp_save_receipt": {
+    "change_tool": "change_memostem_saved_card",
+    "visibility": [
+      "app"
+    ],
+    "resource_uri": "ui://memostem/save-receipt.html",
+    "mime_type": "text/html;profile=mcp-app",
+    "token_source": "confirm_tool_result_meta",
+    "actions": [
+      "delete",
+      "restore"
+    ],
+    "input_fields": [
+      "batch_id",
+      "item_id",
+      "version",
+      "action",
+      "receipt_token"
+    ],
+    "result_fields": [
+      "id",
+      "title",
+      "version",
+      "deleted"
+    ]
   },
   "onboarding_resource_uri": "ui://memostem/onboarding.html"
 }

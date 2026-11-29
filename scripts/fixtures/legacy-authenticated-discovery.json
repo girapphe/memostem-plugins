@@ -1,0 +1,43 @@
+{
+  "source": "girapphe/memostem@29f057a075faacc8d740e90d573d43d130f253bd flag-OFF discovery (tool names, picker bindings, resource URIs and MIME types)",
+  "read_only": {
+    "tools": [
+      {"name": "start_memostem"},
+      {"name": "connect_memostem"},
+      {"name": "get_card_neighborhood"},
+      {"name": "search_card_browser"},
+      {"name": "browse_memostem_cards"},
+      {"name": "validate_knowledge_bundle"},
+      {"name": "preview_knowledge_bundle"},
+      {"name": "check_memostem_connection"}
+    ],
+    "resources": [
+      {"uri": "ui://memostem/onboarding.html", "mimeType": "text/html;profile=mcp-app"},
+      {"uri": "ui://memostem/card-browser.html", "mimeType": "text/html;profile=mcp-app"},
+      {"uri": "ui://memostem/knowledge-candidate-picker.html", "mimeType": "text/html;profile=mcp-app"},
+      {"uri": "ui://memostem/knowledge-preview.html", "mimeType": "text/html;profile=mcp-app"}
+    ]
+  },
+  "draft_write": {
+    "tools": [
+      {"name": "start_memostem"},
+      {"name": "connect_memostem"},
+      {"name": "get_card_neighborhood"},
+      {"name": "search_card_browser"},
+      {"name": "browse_memostem_cards"},
+      {"name": "validate_knowledge_bundle"},
+      {"name": "review_knowledge_bundle_candidates", "_meta": {"ui": {"resourceUri": "ui://memostem/knowledge-candidate-picker.html", "visibility": ["model", "app"]}}},
+      {"name": "claim_guest_knowledge_workspace"},
+      {"name": "preview_knowledge_bundle"},
+      {"name": "check_memostem_connection"},
+      {"name": "create_card_drafts"},
+      {"name": "create_knowledge_bundle_drafts", "_meta": {"ui": {"visibility": ["model", "app"]}}}
+    ],
+    "resources": [
+      {"uri": "ui://memostem/onboarding.html", "mimeType": "text/html;profile=mcp-app"},
+      {"uri": "ui://memostem/card-browser.html", "mimeType": "text/html;profile=mcp-app"},
+      {"uri": "ui://memostem/knowledge-candidate-picker.html", "mimeType": "text/html;profile=mcp-app"},
+      {"uri": "ui://memostem/knowledge-preview.html", "mimeType": "text/html;profile=mcp-app"}
+    ]
+  }
+}

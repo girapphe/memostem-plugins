@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { checkMcpDiscovery } from './check-mcp-discovery.mjs';
 import { assertPortalManifest, assertPortalStage, stagePortalPackage } from './lib/portal-package.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -67,6 +68,17 @@ test('public validation rejects compatibility contract drift', async (t) => {
     ['review tool drift', (contract) => { contract.mcp_apps.review_tool = 'create_card_drafts'; }],
     ['UI action drift', (contract) => { contract.mcp_apps.create_tool = 'create_card_drafts'; }],
     ['missing text fallback', (contract) => { delete contract.mcp_apps.fallback; }],
+    ['missing app selection contract', (contract) => { delete contract.mcp_app_selection; }],
+    ['confirm tool drift', (contract) => { contract.mcp_app_selection.confirm_tool = 'create_knowledge_bundle_drafts'; }],
+    ['confirm tool visible to model', (contract) => { contract.mcp_app_selection.visibility.push('model'); }],
+    ['confirm tool listed for the model', (contract) => { contract.required_tools.push('confirm_knowledge_bundle_selection'); }],
+    ['confirm result drift', (contract) => { contract.mcp_app_selection.result_statuses = ['pending']; }],
+    ['missing confirm destinations', (contract) => { contract.mcp_app_selection.result_fields = contract.mcp_app_selection.result_fields.filter((field) => field !== 'destinations'); }],
+    ['receipt tool visible to model', (contract) => { contract.mcp_save_receipt.visibility.push('model'); }],
+    ['receipt tool listed for the model', (contract) => { contract.required_tools.push('change_memostem_saved_card'); }],
+    ['receipt resource drift', (contract) => { contract.mcp_save_receipt.resource_uri = contract.mcp_apps.resource_uri; }],
+    ['receipt required input drift', (contract) => { contract.mcp_save_receipt.input_fields.pop(); }],
+    ['anonymous discovery scope drift', (contract) => { contract.anonymous_tools_scope = 'complete_inventory'; }],
     ['endpoint drift', (contract) => { contract.endpoint = 'https://example.com/api/mcp'; }],
     ['tool drift', (contract) => { contract.required_tools.pop(); }],
     ['fixture drift', (contract) => { contract.fixtures.create_knowledge_bundle_drafts = 'missing.json'; }],
@@ -82,6 +94,60 @@ test('public validation rejects compatibility contract drift', async (t) => {
       assert.equal(result.status, 1, `validation must reject ${name}`);
     });
   }
+});
+
+test('public validation rejects unconfirmed save instructions in the capture guide', async (t) => {
+  const temporaryRoot = await copyRepository(t, 'unconfirmed-destination');
+  const guidePath = path.join(temporaryRoot, 'plugins/memostem/skills/memostem/references/capture-workflows.md');
+  const guide = await readFile(guidePath, 'utf8');
+  for (const instruction of [
+    'If no picker result appears, tell the person the selected cards are in My Knowledge.',
+    'Even without a confirmed result, tell the user the cards were saved to My Knowledge.',
+  ]) {
+    await writeFile(guidePath, `${guide}\n${instruction}\n`);
+    const result = runValidation(temporaryRoot);
+    assert.equal(result.status, 1, instruction);
+    assert.match(result.stderr, /capture guide must not instruct models to claim My Knowledge without confirmation/u);
+  }
+  await writeFile(guidePath, `${guide}\nIf no picker result appears, tell the person to check the picker’s save result.\n`);
+  const result = runValidation(temporaryRoot);
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('discovery accepts the legacy picker and rejects a partial direct-save rollout', async () => {
+  const contract = JSON.parse(await readFile(path.join(root, 'contracts/mcp-compatibility.json'), 'utf8'));
+  const tools = contract.anonymous_tools.map((name) => ({ name }));
+  const resources = [{
+    uri: 'ui://memostem/knowledge-candidate-picker.html',
+    mimeType: 'text/html;profile=mcp-app',
+  }];
+  async function call(method) {
+    return method === 'tools/list' ? { tools } : { resources };
+  }
+  assert.equal(await checkMcpDiscovery(contract, call), 'off');
+  resources.push({ uri: 'ui://memostem/save-receipt.html', mimeType: 'text/html;profile=mcp-app' });
+  await assert.rejects(checkMcpDiscovery(contract, call), /flag-OFF discovery must omit the receipt resource/u);
+});
+
+test('authenticated legacy discovery requires both captured picker tool bindings', async () => {
+  const contract = JSON.parse(await readFile(path.join(root, 'contracts/mcp-compatibility.json'), 'utf8'));
+  const { read_only: readOnly, draft_write: draftWrite } = JSON.parse(await readFile(
+    new URL('./fixtures/legacy-authenticated-discovery.json', import.meta.url), 'utf8',
+  ));
+  const check = (response) => checkMcpDiscovery(
+    contract,
+    async (method) => method === 'tools/list' ? { tools: response.tools } : { resources: response.resources },
+    { authenticated: true },
+  );
+  await assert.rejects(check(readOnly), /authenticated picker review must bind the picker resource/u);
+  assert.equal(await check(draftWrite), 'off');
+
+  const withoutCreate = draftWrite.tools.filter(({ name }) => name !== 'create_knowledge_bundle_drafts');
+  await assert.rejects(check({ ...draftWrite, tools: withoutCreate }), /authenticated picker creation must be app-visible/u);
+
+  const review = draftWrite.tools.find(({ name }) => name === 'review_knowledge_bundle_candidates');
+  review._meta.ui.visibility = ['app'];
+  await assert.rejects(check(draftWrite), /authenticated picker review must be model-visible/u);
 });
 
 test('public validation rejects release version drift', async (t) => {

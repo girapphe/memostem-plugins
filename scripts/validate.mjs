@@ -133,6 +133,45 @@ assert.deepEqual(compatibilityContract, {
     create_tool: 'create_knowledge_bundle_drafts',
     fallback: 'text_selection',
   },
+  mcp_app_selection: {
+    confirm_tool: 'confirm_knowledge_bundle_selection',
+    visibility: ['app'],
+    token_source: 'review_tool_result_meta',
+    approval: 'owner_inbox_approval_checks',
+    result_statuses: ['approved', 'partial', 'pending', 'inactive'],
+    result_fields: [
+      'status',
+      'batch_id',
+      'created',
+      'bundle_count',
+      'approved_count',
+      'pending_count',
+      'duplicate_count',
+      'failed_count',
+      'destinations',
+      'saved_cards',
+      'receipt_path',
+      'receipt_url',
+      'candidates',
+      'knowledge_path',
+      'knowledge_url',
+      'review_path',
+      'review_url',
+      'review_flags',
+    ],
+    knowledge_path: '/my-knowledge',
+    fallback_tool: 'create_knowledge_bundle_drafts',
+  },
+  mcp_save_receipt: {
+    change_tool: 'change_memostem_saved_card',
+    visibility: ['app'],
+    resource_uri: 'ui://memostem/save-receipt.html',
+    mime_type: 'text/html;profile=mcp-app',
+    token_source: 'confirm_tool_result_meta',
+    actions: ['delete', 'restore'],
+    input_fields: ['batch_id', 'item_id', 'version', 'action', 'receipt_token'],
+    result_fields: ['id', 'title', 'version', 'deleted'],
+  },
   endpoint: mcp.mcpServers.memostem.url,
   oauth_scopes: [
     'openid',
@@ -152,6 +191,7 @@ assert.deepEqual(compatibilityContract, {
     'review_knowledge_bundle_candidates',
   ],
   onboarding_resource_uri: 'ui://memostem/onboarding.html',
+  anonymous_tools_scope: 'required_model_visible_discovery_subset',
   anonymous_tools: [
     'check_memostem_connection',
     'claim_guest_knowledge_workspace',
@@ -171,6 +211,9 @@ assert.deepEqual(compatibilityContract, {
     merge_resolution_proposal: 'plugins/memostem/skills/memostem/references/merge-proposal.json',
   },
 });
+const appSelection = compatibilityContract.mcp_app_selection;
+const saveReceipt = compatibilityContract.mcp_save_receipt;
+assert.equal(appSelection.fallback_tool, compatibilityContract.mcp_apps.create_tool, 'picker fallback must be the pending creation tool');
 for (const [toolName, fixturePath] of Object.entries(compatibilityContract.fixtures)) {
   assert.ok(compatibilityContract.required_tools.includes(toolName), `${toolName} fixture must name a required tool`);
   const fixtureMetadata = await lstat(path.join(root, fixturePath));
@@ -303,6 +346,24 @@ for (const requiredContract of [
   'references/atomic-memo-flashcard.json',
 ]) {
   assert.ok(proactiveCaptureSkill.includes(requiredContract), `capture skill must describe ${requiredContract}`);
+}
+assert.match(proactiveCaptureSkill, /Never call either\s+app-only tool/u, 'capture skill must forbid model calls to app-only write tools');
+assert.match(proactiveCaptureSkill, /Report only confirmed destinations, counts, and links/u, 'capture skill must report confirmed outcomes');
+assert.match(proactiveCaptureSkill, /point the person to the\s+picker’s save result/u, 'capture skill must use the picker result when chat has no receipt');
+const captureGuide = await readFile(path.join(root, 'plugins/memostem/skills/memostem/references/capture-workflows.md'), 'utf8');
+assert.match(captureGuide, /If you receive no confirmed outcome, direct\s+the person to the picker’s save result/u);
+const missingSaveResult = /\b(?:without (?:an? )?(?:(?:confirmed|picker|save) )?(?:result|outcome|receipt)|no (?:(?:confirmed|picker|save) )?(?:result|outcome|receipt)(?: (?:appears|arrives|is available))?)/iu;
+const assertMyKnowledgeSave = /^(?:always )?(?:say|report|tell|claim|assume)\b[^.!?]{0,100}\b(?:saved to|went to|added to|in) My Knowledge\b/iu;
+for (const [label, source] of [['skill', proactiveCaptureSkill], ['capture guide', captureGuide], ['MCP guide', connectionGuide]]) {
+  const unsupportedSaveClaim = source.replace(/\s+/gu, ' ').split(/[.!?]+/u).some((sentence) => {
+    const [condition, instruction = ''] = sentence.split(/,\s*/u, 2);
+    return missingSaveResult.test(condition) && assertMyKnowledgeSave.test(instruction);
+  });
+  assert.equal(unsupportedSaveClaim, false, `${label} must not instruct models to claim My Knowledge without confirmation`);
+}
+for (const toolName of [appSelection.confirm_tool, saveReceipt.change_tool]) {
+  assert.ok(proactiveCaptureSkill.includes(toolName), `capture skill must identify app-only tool ${toolName}`);
+  assert.ok(connectionGuide.includes(toolName), `connection guide must document app-only tool ${toolName}`);
 }
 const captureExample = await readJson('plugins/memostem/skills/memostem/references/atomic-memo-flashcard.json');
 assert.deepEqual(captureExample.bundles.map((bundle) => bundle.knowledge_type), ['concept', 'question']);

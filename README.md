@@ -105,11 +105,14 @@ retrieval rules on every host.
 - Selection first: “Show me candidates for the weather concepts we discussed
   so I can choose which to keep.”
 
-In an MCP Apps-capable host with a connected account, check candidates and click
-Add. That click creates only the selected private pending drafts; no second chat
-confirmation is needed. If the host shows a text list instead, reply with the
-candidates to keep. Then open Candidate Inbox to read, edit, and approve them.
-Previewing or adding drafts does not approve knowledge or enroll it in practice.
+When the picker offers direct save, eligible cards you select go to private
+My Knowledge. Duplicates, cards that need review, and chat saves wait in Inbox
+for your approval. If the direct-save picker offers **Save … selected to Inbox**,
+choose it to save the selection for later review. If direct save is disabled,
+click **Add … selected to MemoStem** to save your checked cards to Inbox.
+The picker shows the confirmed result and the relevant links. In a text-only
+host, reply with the candidates you want to save to Inbox. Previewing alone
+saves nothing.
 The picker UI is served by the hosted MCP server; see the
 [MCP Apps contract and host requirements](docs/mcp.md#interactive-candidate-picker-mcp-apps).
 
@@ -284,8 +287,11 @@ private pending review after consent. `validate_knowledge_bundle` and
   save from the current conversation. Each bundle must use
   `knowledge_scope: "general_knowledge"`.
 - `review_knowledge_bundle_candidates`: present a bounded candidate selection
-  before creation; an MCP Apps Add action or an explicit text selection passes
-  only the chosen candidates to draft creation.
+  before creation. The person chooses the cards and clicks **Add** or **Save**,
+  as displayed. With direct save enabled, only the picker calls
+  `confirm_knowledge_bundle_selection` with its signed selection.
+  The picker confirms where each card went. In chat, use the confirmed result
+  when available or direct the person to the picker’s save result.
 - `create_card_drafts`: compatible concept-card draft creation.
 - `get_draft_batch_status`: with `knowledge:drafts:status`, read whether each
   submitted draft is still pending or was approved, merged, updated, or ignored

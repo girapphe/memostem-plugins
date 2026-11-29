@@ -214,8 +214,20 @@ Silence, continued discussion, an unrelated affirmative, or mere connection of
 the MCP server is not consent. If the requested selection is ambiguous, ask the
 user to narrow it before any write. When the user asks to see or choose among
 candidates, follow [candidate selection](references/capture-workflows.md#let-the-user-choose-among-candidates):
-in an MCP Apps host, the person's Add click is consent for only the checked
-candidates, and the App saves them; do not call a creation tool again.
+in an MCP Apps host, the person’s **Add** or **Save** click is consent for only
+the checked candidates. Let the App handle creation.
+
+With a connected account in a host that renders MCP Apps, prefer showing the
+candidates with `review_knowledge_bundle_candidates`, even for a direct save
+request, so the person confirms in the picker. A `selection_required` result
+only presents candidates. With direct save enabled, the person’s **Save** click
+can put eligible checked cards in My Knowledge. With direct save disabled,
+**Add … selected to MemoStem** saves the checked cards to Inbox for approval.
+Chat saves through the create tools put new drafts in Inbox. Never call either
+app-only tool yourself. The picker calls
+`confirm_knowledge_bundle_selection` on the person’s save and the receipt
+calls `change_memostem_saved_card` on their Delete or Restore to My Knowledge action.
+In a text-only host, follow the consented creation path.
 
 ## Connection, guest shelf, and account rules
 
@@ -266,7 +278,9 @@ draft" / "방금 설명한 원리를 메모 초안 하나로 저장해 줘."
 ## Create the drafts
 
 After consent and a successful connection check, call
-`create_knowledge_bundle_drafts` with only the selected material, written by
+`create_knowledge_bundle_drafts` (or, in an MCP Apps host,
+`review_knowledge_bundle_candidates` as described above) with only the
+selected material, written by
 the rules above. A request to create both atomic memos and flashcards
 authorizes both formats; otherwise do not create duplicate formats or extra
 bundles just to reach a target count.
@@ -287,12 +301,24 @@ both a memo and a flashcard; by default create only the concept.
 
 ## Confirm the result without duplicating it
 
-Read the real tool response. A successful bundle response has `status:
-"pending"`, `batch_id`, `bundle_count`, `created`, and `review_path`;
-`create_card_drafts` uses `draft_count` instead. Check that the count matches
-the submitted selection. Report that the drafts are private and pending, give
-the returned count and review path on `https://www.memostem.com`, and do not
-describe them as approved, canonical, published, or added to practice.
+Report only confirmed destinations, counts, and links. After the picker saves,
+use the confirmed tool result or the picker’s relayed counts and links. Name
+cards only when the result confirms both their titles and destinations. If
+chat receives no confirmed outcome, point the person to the
+picker’s save result. A mixed result can include both My Knowledge and Inbox.
+Use each returned destination and reason. Follow
+[candidate selection](references/capture-workflows.md#let-the-user-choose-among-candidates)
+for Inbox fallback and picker retries.
+
+For chat saves, use the returned `status`, `destinations` when available,
+`bundle_count` (or `draft_count` for `create_card_drafts`) and `review_url`.
+New drafts stay private and pending in Inbox until approval. Replays can
+report a different current location. For an older pending-only result, give
+the confirmed count and use the returned `review_path` on
+`https://www.memostem.com` if needed.
+Report guest saves as temporary shelf saves. For a successful claim, report
+the transferred count and share the returned review link. Check the linked
+batches separately before reporting the cards’ current locations.
 
 If `created` is false, report the existing batch rather than new drafts. For a
 timeout or uncertain result, retry only with the same provider, `request_id`,
