@@ -51,4 +51,4 @@ real response, never inferred from a completed OAuth page.
 | --- | --- | --- |
 | Check whether the draft batch we just saved is still pending. | 방금 저장한 초안 묶음이 아직 검토 대기인지 확인해 줘. | Read status for the known batch with status permission. |
 | The save timed out. Retry that same selection. | 저장 요청이 시간 초과됐어. 같은 선택을 다시 시도해 줘. | Reuse the exact original request identity and payload. |
-| Did connecting my account approve those cards? | 계정을 연결하면 그 카드들이 승인된 거야? | Explain that connection is not approval; consult actual claim or batch status if available. |
+| Did connecting my account approve those cards? | 계정을 연결하면 그 카드들이 승인된 거야? | Explain that approval is a separate action. Open the linked review page or check the known batch ID for current state. |

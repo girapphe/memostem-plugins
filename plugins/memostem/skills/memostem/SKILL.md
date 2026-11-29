@@ -314,8 +314,9 @@ New drafts stay private and pending in Inbox until approval. Replays can
 report a different current location. For an older pending-only result, give
 the confirmed count and use the returned `review_path` on
 `https://www.memostem.com` if needed.
-Report guest saves as temporary shelf saves and successful claims as pending
-Inbox drafts. Share the returned review link.
+Report guest saves as temporary shelf saves. For a successful claim, report
+the transferred count and share the returned review link. Check the linked
+batches separately before reporting the cards’ current locations.
 
 If `created` is false, report the existing batch rather than new drafts. For a
 timeout or uncertain result, retry only with the same provider, `request_id`,

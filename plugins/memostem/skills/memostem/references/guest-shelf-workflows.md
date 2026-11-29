@@ -43,9 +43,11 @@ person agrees to connect, call `claim_guest_knowledge_workspace` with the same
 private workspace token. Its OAuth challenge starts the host connection flow;
 the new grant needs `openid`, `knowledge:drafts:create`,
 `knowledge:context:read`, and `knowledge:drafts:status`. After consent, retry
-the same claim. Use the successful response’s `claimed_draft_count` and
-`review_path` to report the cards waiting in Inbox and link to review. The
-claim itself transfers the selection, so reuse its result for status checks.
+the same claim. Use `claimed_draft_count` as the number of cards transferred
+from the guest shelf and share the returned `review_path`. A replay can include
+cards transferred earlier and still returns `status: "pending"`. For current
+state, open the linked review page or check an explicitly known batch ID using
+[batch status](recovery-workflows.md#read-a-submitted-batch).
 
 ## Transient checks
 

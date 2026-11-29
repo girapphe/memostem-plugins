@@ -28,6 +28,7 @@
     "search_knowledge",
     "review_knowledge_bundle_candidates"
   ],
+  "anonymous_tools_scope": "required_model_visible_discovery_subset",
   "anonymous_tools": [
     "check_memostem_connection",
     "claim_guest_knowledge_workspace",
@@ -100,6 +101,13 @@
     "actions": [
       "delete",
       "restore"
+    ],
+    "input_fields": [
+      "batch_id",
+      "item_id",
+      "version",
+      "action",
+      "receipt_token"
     ],
     "result_fields": [
       "id",

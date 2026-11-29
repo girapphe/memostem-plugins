@@ -169,6 +169,7 @@ assert.deepEqual(compatibilityContract, {
     mime_type: 'text/html;profile=mcp-app',
     token_source: 'confirm_tool_result_meta',
     actions: ['delete', 'restore'],
+    input_fields: ['batch_id', 'item_id', 'version', 'action', 'receipt_token'],
     result_fields: ['id', 'title', 'version', 'deleted'],
   },
   endpoint: mcp.mcpServers.memostem.url,
@@ -190,6 +191,7 @@ assert.deepEqual(compatibilityContract, {
     'review_knowledge_bundle_candidates',
   ],
   onboarding_resource_uri: 'ui://memostem/onboarding.html',
+  anonymous_tools_scope: 'required_model_visible_discovery_subset',
   anonymous_tools: [
     'check_memostem_connection',
     'claim_guest_knowledge_workspace',
@@ -348,6 +350,12 @@ for (const requiredContract of [
 assert.match(proactiveCaptureSkill, /Never call either app-only tool/u, 'capture skill must forbid model calls to app-only write tools');
 assert.match(proactiveCaptureSkill, /Report only confirmed destinations, counts, and links/u, 'capture skill must report confirmed outcomes');
 assert.match(proactiveCaptureSkill, /point the person to the\s+picker’s save result/u, 'capture skill must use the picker result when chat has no receipt');
+const captureGuide = await readFile(path.join(root, 'plugins/memostem/skills/memostem/references/capture-workflows.md'), 'utf8');
+assert.match(captureGuide, /If you receive no confirmed outcome, direct\s+the person to the picker’s save result/u);
+const unsupportedSaveClaim = /\b(?:without (?:a |an )?(?:confirmed )?(?:result|outcome|receipt)|no confirmed (?:result|outcome|receipt)(?: is available)?), (?:always )?(?:say|report|tell|claim|assume)\b[^.!?]{0,100}\b(?:saved to|went to|in) My Knowledge\b/iu;
+for (const [label, source] of [['skill', proactiveCaptureSkill], ['capture guide', captureGuide], ['MCP guide', connectionGuide]]) {
+  assert.doesNotMatch(source.replace(/\s+/gu, ' '), unsupportedSaveClaim, `${label} must not instruct models to claim My Knowledge without confirmation`);
+}
 for (const toolName of [appSelection.confirm_tool, saveReceipt.change_tool]) {
   assert.ok(proactiveCaptureSkill.includes(toolName), `capture skill must identify app-only tool ${toolName}`);
   assert.ok(connectionGuide.includes(toolName), `connection guide must document app-only tool ${toolName}`);

@@ -23,11 +23,20 @@ only as a tool argument; never display, log, or put it in a URL. The separate
 short-lived `review_url` opens a read-only shelf. At the limit, the person can
 agree to connect; `claim_guest_knowledge_workspace` starts OAuth and then
 transfers those same cards into owner-scoped private pending review. A claim
-does not approve or publish knowledge. `validate_knowledge_bundle` and
+reports the transferred count and review link. A repeat can report previously
+transferred cards, so check the linked batches for their current state.
+`validate_knowledge_bundle` and
 `preview_knowledge_bundle` inspect one selected bundle without saving it.
 `start_memostem` presents localized onboarding; `connect_memostem` starts
 read-scope OAuth and shows the owner's topic labels after connection. Neither
 creates knowledge.
+
+`anonymous_tools` in the compatibility contract is the required model-visible
+subset of tools discoverable without credentials. The host can also discover
+card-browser tools and the app-only picker confirmation. Discovery, app or
+model visibility, and permission to execute are separate. Some discoverable
+tools, including connected creation, still require OAuth with the relevant
+scope to execute.
 
 Protected tools are exposed from the scopes the signed-in owner grants:
 
@@ -141,6 +150,11 @@ result. A picker save already has the person’s consent and needs no second
 creation call or chat confirmation.
 
 The public validator checks the documented bindings and app-only visibility.
+Run `npm run check:mcp-discovery` to compare the contract with the deployed
+server’s actual discovery schemas and resources. Set
+`MEMOSTEM_MCP_DISCOVERY_TOKEN` to a MemoStem token with `knowledge:drafts:create`
+to include authenticated receipt-tool verification. This check reads tool and
+resource metadata.
 The app’s compatibility and browser tests exercise the hosted bindings and save
 flow. Verify rendering, selected-only saves, receipt actions, and fallback
 behavior in each authenticated host before updating directory listings.
