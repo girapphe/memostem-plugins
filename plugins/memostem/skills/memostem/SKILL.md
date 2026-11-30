@@ -237,6 +237,8 @@ These hard rules apply on every path. The linked guides hold the full protocol.
   `check_memostem_connection` with `{}` and require `status: "connected"` with
   `knowledge:drafts:create` in `granted_scopes`. Installation, a setup link, a
   tool listing, or an open browser tab is not a successful connection test.
+  If the check returns `reconnect_pending`, show the returned `reconnect_url`
+  and ask the person to click **Allow** in MemoStem Settings before retrying.
   Follow [verify the plugin connection](references/connection-workflows.md#verify-the-plugin-connection)
   for OAuth, reconnect, and unavailable-tool handling.
 - **Credentials.** Never ask the person to paste credentials, an authorization
@@ -310,8 +312,10 @@ Use each returned destination and reason. Follow
 [candidate selection](references/capture-workflows.md#let-the-user-choose-among-candidates)
 for Inbox fallback and picker retries.
 
-For chat saves, use the returned `status`, `destinations` when available,
-`bundle_count` (or `draft_count` for `create_card_drafts`) and `review_url`.
+For chat saves, use `save_status` when present, falling back to `status`.
+Use `destinations` for current card locations when available. Report the
+returned `bundle_count` (or `draft_count` for `create_card_drafts`) and
+`review_url`.
 New drafts stay private and pending in Inbox until approval. Replays can
 report a different current location. For an older pending-only result, give
 the confirmed count and use the returned `review_path` on

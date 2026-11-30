@@ -10,9 +10,11 @@ request does not authorize saving a copy, changing a card, or enrolling in pract
    `granted_scopes`. Read-only requests do not require
    `knowledge:drafts:create` and must not create drafts. If the call produces
    an authorization challenge, let the host start its OAuth connection flow
-   and retry the check after the person completes it. If read permission is
-   absent, use the host's OAuth reconnect or reconsent flow; do not request
-   write permission for a read-only task. Never request credentials in chat.
+   and retry the check after the person completes it. For `reconnect_pending`,
+   follow the [Settings approval steps](connection-workflows.md#verify-the-plugin-connection).
+   If a connected account lacks read permission, use the host's OAuth reconnect
+   or reconsent flow. Never request write permission for a read-only task or
+   ask for credentials in chat.
 2. When the person asks to browse their cards or open the library, use
    `browse_memostem_cards` if the connected server exposes it. The interactive
    view lists the owner's active approved cards and opens selected details;

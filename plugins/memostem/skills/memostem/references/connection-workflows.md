@@ -31,19 +31,24 @@ or require account access merely to explain getting started.
 1. Discover MemoStem's installed MCP tools and call
    `check_memostem_connection` with `{}`. Installation, a setup link, a tool
    listing, or an open MemoStem browser tab is not a successful connection test.
-2. Require a successful result with `status: "connected"` and
+2. If the result is `status: "reconnect_pending"`, show the returned
+   `reconnect_url` and ask the person to click **Allow** on the highlighted
+   connection in MemoStem Settings. Wait for them to approve, then repeat the
+   connection check. If Claude still lists only the check tool after a
+   successful retry, use **Refresh tools list** in its connector settings.
+3. Require a successful result with `status: "connected"` and
    `knowledge:drafts:create` in `granted_scopes` before creating account drafts.
    If this permission is absent, reconnect with that scope; do not request
    broader permissions for this task. Retrieval instead requires
    `knowledge:context:read`; status checks require `knowledge:drafts:status`.
-3. In Codex, when OAuth is missing or expired, use the installed connection's
+4. In Codex, when OAuth is missing or expired, use the installed connection's
    login flow: `codex mcp login memostem --scopes knowledge:drafts:create`.
    Let the user complete sign-in and consent in the OAuth page. Never ask them
    to paste credentials, an authorization code, or tokens into the conversation.
    Reload the plugin or start a new task if the host has not loaded its tools,
    then repeat the connection test. In Claude Code, use `/mcp` to authenticate
    the MemoStem connection. Other hosts use their connector's OAuth flow.
-4. If MemoStem MCP tools remain unavailable, explain the connection step and
+5. If MemoStem MCP tools remain unavailable, explain the connection step and
    that no draft was confirmed. Do not replace plugin capture with browser form
    entry, a direct database write, or an invented tool result. A browser may be
    used for OAuth or the returned review page.

@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
+const legacyPickerUri = 'ui://memostem/knowledge-candidate-picker.html';
+const pickerV2Uri = 'ui://memostem/knowledge-candidate-picker-v2.html';
+const legacyReceiptUri = 'ui://memostem/save-receipt.html';
+
 function assertFields(schema, fields, label) {
   assert.deepEqual(Object.keys(schema?.properties ?? {}).sort(), [...fields].sort(), label);
 }
@@ -25,11 +29,17 @@ export async function checkMcpDiscovery(contract, call, { authenticated = false 
   const { mcp_apps: picker, mcp_app_selection: selection, mcp_save_receipt: receipt } = contract;
   const [{ tools }, { resources }] = await Promise.all([call('tools/list'), call('resources/list')]);
   const findTool = (name) => tools.find((tool) => tool.name === name);
+  const confirm = findTool(selection.confirm_tool);
+  const change = findTool(receipt.change_tool);
+  const versioned = resources.some(({ uri }) => uri === picker.resource_uri);
+  const pickerUri = versioned ? picker.resource_uri : legacyPickerUri;
+  const receiptUri = versioned ? receipt.resource_uri : legacyReceiptUri;
+  assertResource(resources, { ...picker, resource_uri: pickerUri });
 
   if (authenticated) {
     const review = findTool(picker.review_tool)?._meta?.ui;
     const create = findTool(picker.create_tool)?._meta?.ui;
-    assert.equal(review?.resourceUri, picker.resource_uri, 'authenticated picker review must bind the picker resource (requires knowledge:drafts:create)');
+    assert.equal(review?.resourceUri, pickerUri, 'authenticated picker review must bind the picker resource (requires knowledge:drafts:create)');
     assert.ok(Array.isArray(review.visibility) && review.visibility.includes('model'), 'authenticated picker review must be model-visible');
     assert.ok(Array.isArray(create?.visibility) && create.visibility.includes('app'), 'authenticated picker creation must be app-visible (requires knowledge:drafts:create)');
   } else {
@@ -39,18 +49,16 @@ export async function checkMcpDiscovery(contract, call, { authenticated = false 
       assert.ok(tool, `missing anonymously discoverable tool ${name}`);
       assert.ok(tool._meta?.ui?.visibility?.includes('model') ?? true, `${name} must be model-visible`);
     }
-    assert.equal(findTool(receipt.change_tool), undefined, 'receipt action requires authenticated discovery');
   }
 
-  const confirm = findTool(selection.confirm_tool);
-  assertResource(resources, picker);
-  if (!confirm) {
-    assert.equal(findTool(receipt.change_tool), undefined, 'flag-OFF discovery must omit the receipt action');
-    assert.ok(!resources.some(({ uri }) => uri === receipt.resource_uri), 'flag-OFF discovery must omit the receipt resource');
-    return 'off';
+  if (!versioned && !confirm) {
+    assert.equal(change, undefined, 'legacy Inbox-only discovery must omit the receipt action');
+    assert.ok(!resources.some(({ uri }) => [legacyReceiptUri, receipt.resource_uri].includes(uri)),
+      'legacy Inbox-only discovery must omit the receipt resource');
+    return 'legacy';
   }
 
-  assertAppTool(confirm, selection.visibility, picker.resource_uri, 'picker confirmation');
+  assertAppTool(confirm, selection.visibility, pickerUri, 'picker confirmation');
   assertFields(confirm.outputSchema, selection.result_fields, 'picker confirmation output fields');
   assert.deepEqual(
     [...confirm.outputSchema.required].sort(),
@@ -58,11 +66,15 @@ export async function checkMcpDiscovery(contract, call, { authenticated = false 
     'required picker confirmation outputs',
   );
   assert.deepEqual(confirm.outputSchema.properties.status.enum, selection.result_statuses, 'picker confirmation statuses');
-  assertResource(resources, receipt);
+  assertResource(resources, { ...receipt, resource_uri: receiptUri });
+  if (versioned) {
+    assertResource(resources, { ...picker, resource_uri: legacyPickerUri });
+    assertResource(resources, { ...picker, resource_uri: pickerV2Uri });
+    assertResource(resources, { ...receipt, resource_uri: legacyReceiptUri });
+  }
 
-  if (authenticated) {
-    const change = findTool(receipt.change_tool);
-    assertAppTool(change, receipt.visibility, receipt.resource_uri, 'receipt action');
+  if (versioned || authenticated) {
+    assertAppTool(change, receipt.visibility, receiptUri, 'receipt action');
     assertFields(change.inputSchema, receipt.input_fields, 'receipt input fields');
     assert.deepEqual([...change.inputSchema.required].sort(), [...receipt.input_fields].sort(), 'required receipt inputs');
     assert.deepEqual(fieldTypes(change.inputSchema), {
@@ -74,8 +86,10 @@ export async function checkMcpDiscovery(contract, call, { authenticated = false 
     assert.deepEqual(fieldTypes(change.outputSchema), {
       id: 'string', title: 'string', version: 'integer', deleted: 'boolean',
     }, 'receipt output types');
+  } else {
+    assert.equal(change, undefined, 'legacy receipt action requires authenticated discovery');
   }
-  return 'on';
+  return versioned ? 'current' : 'legacy';
 }
 
 export async function readDiscoveryResponse(response, method) {
@@ -103,11 +117,11 @@ async function main() {
     signal: AbortSignal.timeout(15000),
   }), method);
 
-  const anonymousMode = await checkMcpDiscovery(contract, call());
-  console.log(`Anonymous MCP discovery matches the flag-${anonymousMode.toUpperCase()} contract.`);
+  const anonymousShape = await checkMcpDiscovery(contract, call());
+  console.log(`Anonymous MCP discovery matches the ${anonymousShape} contract.`);
   if (token) {
-    const authenticatedMode = await checkMcpDiscovery(contract, call(token), { authenticated: true });
-    console.log(`Authenticated MCP discovery matches the flag-${authenticatedMode.toUpperCase()} contract.`);
+    const authenticatedShape = await checkMcpDiscovery(contract, call(token), { authenticated: true });
+    console.log(`Authenticated MCP discovery matches the ${authenticatedShape} contract.`);
   } else {
     console.log('Authenticated discovery skipped. Set MEMOSTEM_MCP_DISCOVERY_TOKEN to include it.');
   }

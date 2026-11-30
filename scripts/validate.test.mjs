@@ -124,9 +124,9 @@ test('discovery accepts the legacy picker and rejects a partial direct-save roll
   async function call(method) {
     return method === 'tools/list' ? { tools } : { resources };
   }
-  assert.equal(await checkMcpDiscovery(contract, call), 'off');
+  assert.equal(await checkMcpDiscovery(contract, call), 'legacy');
   resources.push({ uri: 'ui://memostem/save-receipt.html', mimeType: 'text/html;profile=mcp-app' });
-  await assert.rejects(checkMcpDiscovery(contract, call), /flag-OFF discovery must omit the receipt resource/u);
+  await assert.rejects(checkMcpDiscovery(contract, call), /legacy Inbox-only discovery must omit the receipt resource/u);
 });
 
 test('authenticated legacy discovery requires both captured picker tool bindings', async () => {
@@ -140,7 +140,7 @@ test('authenticated legacy discovery requires both captured picker tool bindings
     { authenticated: true },
   );
   await assert.rejects(check(readOnly), /authenticated picker review must bind the picker resource/u);
-  assert.equal(await check(draftWrite), 'off');
+  assert.equal(await check(draftWrite), 'legacy');
 
   const withoutCreate = draftWrite.tools.filter(({ name }) => name !== 'create_knowledge_bundle_drafts');
   await assert.rejects(check({ ...draftWrite, tools: withoutCreate }), /authenticated picker creation must be app-visible/u);
@@ -148,6 +148,15 @@ test('authenticated legacy discovery requires both captured picker tool bindings
   const review = draftWrite.tools.find(({ name }) => name === 'review_knowledge_bundle_candidates');
   review._meta.ui.visibility = ['app'];
   await assert.rejects(check(draftWrite), /authenticated picker review must be model-visible/u);
+});
+
+test('versioned discovery requires app-only confirmation even with the legacy picker alias', async () => {
+  const contract = JSON.parse(await readFile(path.join(root, 'contracts/mcp-compatibility.json'), 'utf8'));
+  const tools = contract.anonymous_tools.map((name) => ({ name }));
+  const resources = [contract.mcp_apps.resource_uri, 'ui://memostem/knowledge-candidate-picker.html']
+    .map((uri) => ({ uri, mimeType: contract.mcp_apps.mime_type }));
+  const call = async (method) => method === 'tools/list' ? { tools } : { resources };
+  await assert.rejects(checkMcpDiscovery(contract, call), /picker confirmation visibility/u);
 });
 
 test('public validation rejects release version drift', async (t) => {

@@ -10,12 +10,15 @@ save. Follow live tool schemas; do not invent an approval or recovery tool.
    to the already returned review page. Do not guess an ID or create another
    batch just to check status.
 2. Check the authenticated connection and require `knowledge:drafts:status`
-   before calling `get_draft_batch_status`. Read status does not require a new
-   creation call. Missing scope needs the host's reconsent flow.
+   before calling `get_draft_batch_status`. For `reconnect_pending`, follow
+   the [Settings approval steps](connection-workflows.md#verify-the-plugin-connection).
+   A connected account with missing scope needs the host's reconsent flow.
+   Read status does not require a new creation call.
 3. Report only returned counts, states, and links. Creation responses include
    `status`, `batch_id`, `created`, `review_path`, `review_url`, and
-   `bundle_count` (or `draft_count` for `create_card_drafts`). When a response
-   includes `destinations`, use the confirmed current locations. Pending means
+   `bundle_count` (or `draft_count` for `create_card_drafts`). Prefer
+   `save_status` and `destinations` when returned for the confirmed current
+   state and locations. Pending means
    awaiting owner review. If only some results are available, report those.
    Approval, merge, update, and ignore actions belong in MemoStem.
 

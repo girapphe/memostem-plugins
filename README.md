@@ -7,11 +7,12 @@
 **Your reviewed knowledge, across AI conversations.**
 
 Let a connected AI reuse your private, confirmed knowledge or notice knowledge
-worth keeping as the conversation unfolds. New material becomes a private draft
-only after you confirm—without uploading the whole conversation or publishing
-anything automatically.
+worth keeping as the conversation unfolds. MemoStem keeps only what you
+confirm. Chat saves wait in your private Inbox for review, and the picker can
+save eligible cards directly to My Knowledge.
 
 [Use MemoStem](https://www.memostem.com/plugins) ·
+[Try without signing in](https://www.memostem.com/demo) ·
 [Connection guide](docs/mcp.md) ·
 [Privacy](https://www.memostem.com/privacy) ·
 [Terms](https://www.memostem.com/terms) ·
