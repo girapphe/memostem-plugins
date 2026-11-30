@@ -128,7 +128,7 @@ assert.deepEqual(compatibilityContract, {
   },
   mcp_apps: {
     review_tool: 'review_knowledge_bundle_candidates',
-    resource_uri: 'ui://memostem/knowledge-candidate-picker.html',
+    resource_uri: 'ui://memostem/knowledge-candidate-picker-v3.html',
     mime_type: 'text/html;profile=mcp-app',
     create_tool: 'create_knowledge_bundle_drafts',
     fallback: 'text_selection',
@@ -165,7 +165,7 @@ assert.deepEqual(compatibilityContract, {
   mcp_save_receipt: {
     change_tool: 'change_memostem_saved_card',
     visibility: ['app'],
-    resource_uri: 'ui://memostem/save-receipt.html',
+    resource_uri: 'ui://memostem/save-receipt-v2.html',
     mime_type: 'text/html;profile=mcp-app',
     token_source: 'confirm_tool_result_meta',
     actions: ['delete', 'restore'],

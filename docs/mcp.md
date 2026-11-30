@@ -33,10 +33,16 @@ creates knowledge.
 
 `anonymous_tools` in the compatibility contract is the required model-visible
 subset of tools discoverable without credentials. The host can also discover
-card-browser tools and the app-only picker confirmation. Discovery, app or
-model visibility, and permission to execute are separate. Some discoverable
-tools, including connected creation, still require OAuth with the relevant
-scope to execute.
+card-browser tools and the app-only picker confirmation and receipt action.
+Discovery, app or model visibility, and permission to execute are separate.
+Some discoverable tools, including connected creation, still require OAuth
+with the relevant scope to execute.
+
+If `check_memostem_connection` returns `reconnect_pending`, the connection has
+no granted scopes and exposes only the connection check. Open the returned
+`reconnect_url`, click **Allow** on the highlighted row in MemoStem Settings,
+and retry. In Claude, use **Refresh tools list** in the connector settings if
+the old tool list remains after a successful check.
 
 Protected tools are exposed from the scopes the signed-in owner grants:
 
@@ -79,7 +85,7 @@ these bindings in its additive `mcp_apps` section:
 | Contract field | Hosted behavior |
 | --- | --- |
 | `review_tool` | `review_knowledge_bundle_candidates` previews identified candidates without saving. |
-| `resource_uri` | The tool's `_meta.ui.resourceUri` resolves to `ui://memostem/knowledge-candidate-picker.html`. |
+| `resource_uri` | The tool's `_meta.ui.resourceUri` points to `ui://memostem/knowledge-candidate-picker-v3.html`. The unversioned URI and `ui://memostem/knowledge-candidate-picker-v2.html` still resolve for hosts that cached them. |
 | `mime_type` | The resource is served as `text/html;profile=mcp-app`. |
 | `create_tool` | `create_knowledge_bundle_drafts` saves only the checked cards as pending drafts in Inbox. The button is **Add … selected to MemoStem** in the legacy picker or **Save … selected to Inbox** when the direct-save picker offers an Inbox save. |
 | `fallback` | `text_selection`: hosts without MCP Apps receive numbered candidates and use the same pending creation tools after explicit selection. |
@@ -88,8 +94,13 @@ The additive `mcp_app_selection` section describes the signed confirmation path
 enabled by `MCP_PICKER_DIRECT_SAVE=1`. When the flag is off, the person checks
 cards and clicks **Add … selected to MemoStem**. The legacy picker calls
 `create_knowledge_bundle_drafts` and shows the pending Inbox result. The
-review issues no selection token and discovery omits both app-only save tools
-and the save receipt resource.
+review issues no selection token. The hosted server advertises the same
+tools and resources in both modes for the same authorization. Confirmation
+and receipt actions make no changes while direct save is off, and the receipt
+view shows that it is unavailable.
+
+In the direct-save picker, each collapsed candidate shows up to two lines of
+summary. Open **Preview** to read the full summary and details.
 
 | Contract field | Hosted behavior |
 | --- | --- |
@@ -126,7 +137,8 @@ review.
 
 The additive `mcp_save_receipt` section records the app-only
 `change_memostem_saved_card` tool and its
-`ui://memostem/save-receipt.html` resource (`text/html;profile=mcp-app`).
+`ui://memostem/save-receipt-v2.html` resource (`text/html;profile=mcp-app`).
+The earlier `ui://memostem/save-receipt.html` URI still resolves for cached hosts.
 When the owner clicks **Delete** or **Restore to My Knowledge**, the receipt
 sends its signed `receipt_token`, `batch_id`, `item_id`, expected `version`,
 and `delete` or `restore` action. The token comes from the confirmation’s
@@ -139,10 +151,12 @@ within the 14-day Trash recovery window.
 
 For a chat save, call `create_knowledge_bundle_drafts` or `create_card_drafts`
 with the explicitly agreed selection. New drafts wait in Inbox. With the
-flag enabled, both tools return the persisted `status` and `destinations` along
-with `batch_id`, `created`, `bundle_count` or `draft_count`, `review_path`,
-`review_url`, and `review_flags`. A replay reports the existing batch’s current
-state. With the flag off, these tools return their original pending-only shape.
+flag enabled, both tools include `save_status` and `destinations` alongside
+the legacy fields `status`, `batch_id`, `created`, `bundle_count` or
+`draft_count`, `review_path`, `review_url`, and `review_flags`. Use
+`save_status` and `destinations` when present to report the batch’s current
+state and card locations, including on replay. With the flag off, these tools
+return their original pending-only shape.
 
 Report only confirmed destinations, counts, and links. Some hosts relay the
 picker’s counts and links through `updateModelContext` without card titles.
@@ -152,13 +166,13 @@ result. A picker save already has the person’s consent and needs no second
 creation call or chat confirmation.
 
 The public validator checks the documented bindings and app-only visibility.
-Run `npm run check:mcp-discovery` to validate the deployed server’s observed
-flag-ON or flag-OFF discovery shape. Both modes include the candidate picker
-resource. Flag ON includes confirmation and receipt metadata. Flag OFF omits
-both app-only save tools and the receipt resource. Set
-`MEMOSTEM_MCP_DISCOVERY_TOKEN` to a MemoStem token with `knowledge:drafts:create`
-to verify authenticated discovery. Both modes check the review and creation
-tool bindings when authenticated. Flag ON also checks the receipt action.
+Run `npm run check:mcp-discovery` to validate the deployed server’s discovery
+metadata. On the current server, confirmation and receipt metadata are visible
+even in anonymous discovery. Execution still requires OAuth, the relevant
+scope, the signed App proof, and direct save to be enabled. Discovery alone
+cannot tell whether direct save is enabled. Set `MEMOSTEM_MCP_DISCOVERY_TOKEN`
+to an active MemoStem token with `knowledge:drafts:create` to also verify the
+authenticated review and creation tool bindings.
 The app’s compatibility and browser tests exercise the hosted bindings and save
 flow. Verify rendering, selected-only saves, receipt actions, and fallback
 behavior in each authenticated host before updating directory listings.
@@ -167,12 +181,14 @@ behavior in each authenticated host before updating directory listings.
 
 The hosted `browse_memostem_cards` app lets an authenticated owner with
 `knowledge:context:read` browse active approved cards, page through results,
-and open a selected card's details. It is read-only and uses the same owner
-boundary as the existing context tools. ChatGPT may expose a sidebar or
-conversation entry point; Claude can open the standard MCP App from a tool
-invocation. Host support and authentication determine whether those surfaces
-appear. Text-only hosts receive a readable fallback. Verify each host with an
-authenticated account before claiming production availability.
+refresh the current search, and open a selected card's details. It is read-only
+and uses the same owner boundary as the existing context tools. ChatGPT may
+expose a sidebar or conversation entry point. Claude can open the standard
+MCP App from a tool invocation. The launch tool is titled **MemoStem**. The app
+offers **Expand** when the host supports fullscreen. Host support and
+authentication determine whether those surfaces appear. Text-only hosts
+receive a readable fallback. Verify each host with an authenticated account
+before claiming production availability.
 
 ## Owner-scoped context and lifecycle filters
 
