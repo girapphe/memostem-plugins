@@ -10,7 +10,7 @@
     "workspace_token": "opaque_continuation_credential_never_display",
     "review_url": "short_lived_read_only_link"
   },
-  "endpoint": "https://www.memostem.com/api/mcp",
+  "endpoint": "https://mcp.memostem.com/mcp",
   "oauth_scopes": [
     "openid",
     "knowledge:drafts:create",

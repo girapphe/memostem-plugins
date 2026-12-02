@@ -4,7 +4,7 @@
   "description": "Your reviewed knowledge, across AI conversations.",
   "mcpServers": {
     "memostem": {
-      "httpUrl": "https://www.memostem.com/api/mcp"
+      "httpUrl": "https://mcp.memostem.com/mcp"
     }
   }
 }

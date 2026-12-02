@@ -13,7 +13,7 @@ knowledge.
 The production Streamable HTTP endpoint is:
 
 ```text
-https://www.memostem.com/api/mcp
+https://mcp.memostem.com/mcp
 ```
 
 MemoStem uses mixed, lazy authentication. Without an account,
@@ -258,7 +258,7 @@ conversation and message history remain excluded.
 
 Official documentation checked on 2026-09-21. These setup paths are documented
 capabilities, not evidence that a MemoStem account was connected in each host.
-All hosts use `https://www.memostem.com/api/mcp` and the same MemoStem owner.
+All hosts use `https://mcp.memostem.com/mcp` and the same MemoStem owner.
 Custom MCP loads tools/server instructions; only an installed skill-bearing
 plugin supplies the packaged SKILL.md. Do not promise proactive behavior from
 an MCP-only connection.
@@ -451,7 +451,7 @@ const response = await client.responses.create({
       type: "mcp",
       server_label: "memostem",
       server_description: "Retrieve owner-scoped private knowledge and create reviewable general-knowledge drafts.",
-      server_url: "https://www.memostem.com/api/mcp",
+      server_url: "https://mcp.memostem.com/mcp",
       authorization: process.env.MEMOSTEM_MCP_TOKEN,
       allowed_tools: [
         "check_memostem_connection",
@@ -482,7 +482,7 @@ higher-precedence user-scoped connection:
 
 ```bash
 export MEMOSTEM_MCP_TOKEN='replace-in-your-shell-only'
-claude mcp add-json memostem '{"type":"http","url":"https://www.memostem.com/api/mcp","headers":{"Authorization":"Bearer ${MEMOSTEM_MCP_TOKEN}"}}' --scope user
+claude mcp add-json memostem '{"type":"http","url":"https://mcp.memostem.com/mcp","headers":{"Authorization":"Bearer ${MEMOSTEM_MCP_TOKEN}"}}' --scope user
 ```
 
 Do not place the expanded token in `.mcp.json`, shell history, screenshots, or
@@ -490,7 +490,7 @@ issues. Revoke it in MemoStem if it is exposed.
 
 ## Claude web and Desktop
 
-Add `https://www.memostem.com/api/mcp` as a custom remote connector, select
+Add `https://mcp.memostem.com/mcp` as a custom remote connector, select
 OAuth, and complete MemoStem sign-in. The public Git marketplace in this
 repository is also supported by Claude Code and compatible Claude plugin
 surfaces, but a GitHub marketplace install and a Claude Connectors Directory

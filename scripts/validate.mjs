@@ -96,7 +96,7 @@ assert.deepEqual(mcp, {
   mcpServers: {
     memostem: {
       type: 'http',
-      url: 'https://www.memostem.com/api/mcp',
+      url: 'https://mcp.memostem.com/mcp',
     },
   },
 });
@@ -239,7 +239,7 @@ assert.deepEqual(registryManifest.repository, {
 });
 assert.deepEqual(registryManifest.remotes, [{
   type: 'streamable-http',
-  url: 'https://www.memostem.com/api/mcp',
+  url: 'https://mcp.memostem.com/mcp',
 }]);
 assert.equal('packages' in registryManifest, false);
 
@@ -281,7 +281,7 @@ for (const requiredUrl of [
   'https://www.memostem.com/privacy',
   'https://www.memostem.com/terms',
   'https://www.memostem.com/support',
-  'https://www.memostem.com/api/mcp',
+  'https://mcp.memostem.com/mcp',
 ]) {
   assert.match(readme, new RegExp(requiredUrl.replaceAll('.', '\\.')), `README must include ${requiredUrl}`);
 }
