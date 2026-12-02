@@ -77,8 +77,9 @@ Listing, visibility, and permission to execute are separate (see above). This
 table follows the live `tools/list` at `https://mcp.memostem.com/mcp` and the
 signed-in tool set; descriptions come from the server. "Signed out" means the
 tool appears in anonymous discovery; a protected tool can still require OAuth to
-run. "Write" means the tool stores or changes something; all other tools read
-or only preview.
+run. "Write" means the tool stores or changes something, including a usage record;
+all other tools read or only preview. The server declares `readOnlyHint: false`
+for every Write tool.
 
 | Tool | Availability | Read / write | What the server says it does |
 | --- | --- | --- | --- |
@@ -96,7 +97,7 @@ or only preview.
 | `search_knowledge` | Signed in | Read | Searches active approved owner knowledge. |
 | `list_knowledge_catalog` | Signed in | Read | Pages owner topic and tag IDs without card bodies. |
 | `get_knowledge_context` | Signed in | Read | Canonical content for exactly the selected item IDs. |
-| `get_topic_context` | Signed in | Read | Topic context with optional lifecycle filters. |
+| `get_topic_context` | Signed in | Write (reuse record) | Topic context with optional lifecycle filters. Returns cards and records which active cards were reused (the record can be saved at request time even if the call then fails); card content is never changed. For plain lookups use `search_knowledge` and `get_knowledge_context`. |
 | `suggest_knowledge_context` | Signed in | Read | Finds suitable owner topics, tags, and related active cards before drafting; does not approve or create relationships. |
 | `get_card_neighborhood` | Discoverable signed out, runs after OAuth | Read | Bounded page of one owner card's confirmed relationships and inferred shared-tag connections. |
 | `browse_memostem_cards` | Discoverable signed out, runs after OAuth | Read | Browse or search active approved cards and open details; changes nothing. |
@@ -382,8 +383,10 @@ not live until it is approved.
    and `knowledge:drafts:create` for saving. Missing grants require reconnect
    or reconsent, not wider permissions than the requested task needs.
 2. Ask "Find my approved MemoStem knowledge about EUV" / "MemoStem에서 내가
-   승인한 EUV 지식을 찾아줘." Use `get_topic_context` with its live schema;
-   omit lifecycle filters by default. Report an empty result honestly.
+   승인한 EUV 지식을 찾아줘." Use `search_knowledge`, then `get_knowledge_context`
+   for the selected result IDs (both read-only). Avoid `get_topic_context` for a
+   plain lookup: it records which cards were reused. Report an empty result
+   honestly.
 3. Ask "Save this explanation of EUV as one atomic memo draft" / "방금 설명한
    EUV 원리를 메모 초안 하나로 저장해 줘." Save only that selected general
    knowledge, then report the actual pending count and review link.
@@ -521,8 +524,10 @@ console.log(response.output_text);
 ```
 
 `OPENAI_API_KEY`, `OPENAI_MODEL`, and `MEMOSTEM_MCP_TOKEN` must be supplied by
-the caller. The PAT must explicitly include `knowledge:context:read` for the
-read tool; the Settings checkbox is intentionally unchecked by default. Never
+the caller. This example reuses context in a response, so it allows
+`get_topic_context`, which records which cards were reused. For a plain lookup
+allow `search_knowledge` and `get_knowledge_context` instead. The PAT must
+explicitly include `knowledge:context:read` for the read tool; the Settings checkbox is intentionally unchecked by default. Never
 commit token values.
 
 ## Claude Code

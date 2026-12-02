@@ -38,9 +38,17 @@ request does not authorize saving a copy, changing a card, or enrolling in pract
    lifecycle labels, verification status, and uncertainty. Separate your own explanations or
    deductions from what the retrieved knowledge actually states.
 
-Use `get_topic_context` as the compatibility fallback if the installed tools
-lack the preferred path, or for explicitly requested lifecycle states supported
-by its live schema. Omit `lifecycle_states` by default so the response contains
+For read-only requests (finding, looking up, or answering from saved knowledge)
+use only the tools that declare `readOnlyHint: true` and save no per-card reuse
+record (OAuth access events are still logged):
+`list_knowledge_catalog`, `search_knowledge`, and `get_knowledge_context`. If
+they are not installed, say so instead of switching to `get_topic_context`.
+
+`get_topic_context` is not read-only: it reads cards and records which active
+cards were reused (card content is not changed). Use it only when the person
+wants a topic's context reused for their work and a reuse record is acceptable,
+or for explicitly requested lifecycle states those tools cannot return, as
+supported by its live schema. Omit `lifecycle_states` by default so the response contains
 active confirmed owner knowledge. Do not silently include pending, archived,
 superseded, or recoverable trashed items. Pending items are unconfirmed;
 user confirmation is not independent fact-checking.
