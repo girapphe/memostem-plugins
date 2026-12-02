@@ -96,6 +96,15 @@ export async function checkMcpDiscovery(contract, call, { authenticated = false 
   return versioned ? 'current' : 'legacy';
 }
 
+// Live-only drift check: every tool the contract says is discoverable while
+// signed out must still be listed by the real server.
+export async function checkToolNameDrift(contract, call) {
+  const { tools } = await call('tools/list');
+  const live = new Set(tools.map(({ name }) => name));
+  const missing = contract.tool_access.signed_out_discoverable.filter((name) => !live.has(name));
+  assert.deepEqual(missing, [], 'contract signed_out_discoverable tools missing from live discovery');
+}
+
 export async function readDiscoveryResponse(response, method) {
   assert.equal(response.status, 200, `${method} HTTP status`);
   const body = await response.text();
@@ -121,6 +130,7 @@ async function main() {
     signal: AbortSignal.timeout(15000),
   }), method);
 
+  await checkToolNameDrift(contract, call());
   const anonymousShape = await checkMcpDiscovery(contract, call());
   console.log(`Anonymous MCP discovery matches the ${anonymousShape} contract.`);
   if (token) {

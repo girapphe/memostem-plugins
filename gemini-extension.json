@@ -2,6 +2,7 @@
   "name": "memostem",
   "version": "0.6.5",
   "description": "Your reviewed knowledge, across AI conversations.",
+  "contextFileName": "GEMINI.md",
   "mcpServers": {
     "memostem": {
       "httpUrl": "https://mcp.memostem.com/mcp"

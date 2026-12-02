@@ -1,5 +1,10 @@
 # MemoStem 0.6.2 usage recording
 
+> **Version note.** This recording shows the **0.6.2 guest flow** and was not
+> re-recorded. Current behavior differs: cards selected in the picker go
+> straight to **My Knowledge**, while other saves go to the **Inbox** for
+> review, and the assistant tells you where each card went.
+
 [Watch or download the recording](memostem-0.6.2-guest-demo.mp4).
 
 Recorded in ChatGPT against MemoStem's production MCP on September 23, 2026.
