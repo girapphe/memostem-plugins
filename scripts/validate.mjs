@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import { assertPortalStage, stagePortalPackage } from './lib/portal-package.mjs';
 import { secretPatterns } from './lib/secret-patterns.mjs';
+import { findVersionMismatches, readManifestVersions } from './lib/versions.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pluginRoot = path.join(root, 'plugins', 'memostem');
@@ -91,6 +92,13 @@ for (const field of [
 }
 assert.equal(claudeMarketplace.plugins[0].version, releaseVersion);
 assert.equal(claudeMarketplace.plugins[0].description, codexManifest.description);
+// Optional Claude marketplace entry fields (category, tags, homepage), see
+// https://code.claude.com/docs/en/plugins/marketplace-reference.md
+assert.equal(claudeMarketplace.plugins[0].homepage, codexManifest.homepage);
+assert.equal(typeof claudeMarketplace.plugins[0].category, 'string');
+assert.ok(claudeMarketplace.plugins[0].category.length > 0);
+assert.ok(Array.isArray(claudeMarketplace.plugins[0].tags) && claudeMarketplace.plugins[0].tags.length > 0);
+assert.ok(claudeMarketplace.plugins[0].tags.every((tag) => typeof tag === 'string' && tag.length > 0));
 
 assert.deepEqual(mcp, {
   mcpServers: {
@@ -109,8 +117,26 @@ assert.deepEqual(geminiExtension, {
   name: 'memostem',
   version: releaseVersion,
   description: codexManifest.description,
+  contextFileName: 'GEMINI.md',
   mcpServers: { memostem: { httpUrl: mcp.mcpServers.memostem.url } },
 }, 'Gemini extension manifest must match the release metadata and canonical endpoint');
+// GEMINI.md is the extension's context file. It must carry the core consent and
+// destination rules from the shared skill, since the extension ships no skill.
+const geminiContextPath = path.join(root, geminiExtension.contextFileName);
+assert.equal((await lstat(geminiContextPath)).isFile(), true, 'GEMINI.md must be a regular file');
+const geminiContext = await readFile(geminiContextPath, 'utf8');
+for (const [rule, pattern] of [
+  ['offer only reusable general knowledge', /reusable general knowledge/iu],
+  ['explicit consent before saving', /explicit consent/iu],
+  ['never send transcripts', /never send[^.]*transcript/iu],
+  ['picker selections go to My Knowledge', /My Knowledge/u],
+  ['other saves go to Inbox', /Inbox/u],
+  ['say where each card went', /where each card (went|was saved)/iu],
+  ['host write confirmation is respected', /confirm/iu],
+]) {
+  assert.match(geminiContext, pattern, `GEMINI.md must state: ${rule}`);
+}
+assert.ok(geminiContext.length < 8000, 'GEMINI.md is loaded into every Gemini CLI session; keep it short');
 
 // Cursor and Grok Bot read the Cursor-format plugin. Layout and fields follow
 // https://github.com/cursor/plugins (schemas/plugin.schema.json and
@@ -128,6 +154,12 @@ for (const field of ['name', 'description', 'homepage', 'repository', 'keywords'
   assert.deepEqual(cursorManifest[field], codexManifest[field], `Cursor manifest drift: ${field}`);
 }
 assert.equal(cursorManifest.version, releaseVersion, 'Cursor manifest version must match the release version');
+// One release version across every manifest (docs/demos is excluded on purpose).
+assert.deepEqual(
+  findVersionMismatches(await readManifestVersions(root), releaseVersion),
+  [],
+  `every manifest must carry release version ${releaseVersion}`,
+);
 assert.deepEqual(cursorManifest.author, { name: codexManifest.author.name, email: 'support@girapphe.com' }, 'Cursor schema allows only author name and email');
 assert.equal(cursorManifest.displayName, 'MemoStem');
 assert.equal(cursorManifest.license, 'MIT');

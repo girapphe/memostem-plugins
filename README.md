@@ -6,10 +6,14 @@
 
 **Your reviewed knowledge, across AI conversations.**
 
-Let a connected AI reuse your private, confirmed knowledge or notice knowledge
-worth keeping as the conversation unfolds. MemoStem keeps only what you
-confirm. Chat saves wait in your private Inbox for review, and the picker can
-save eligible cards directly to My Knowledge.
+MemoStem lets a connected AI assistant reuse your private, confirmed knowledge
+or offer to keep something worth remembering. **What is sent where:** only the
+specific knowledge you choose to save goes to MemoStem, over the hosted MCP
+endpoint, and it is stored privately. Consent comes first: a suggestion or an
+account connection never saves anything, and no transcript or conversation
+history is ever sent. Picker-selected cards go straight to My Knowledge; other
+saves wait in your private Inbox for review; the assistant tells you where each
+card went.
 
 [Use MemoStem](https://www.memostem.com/plugins) ·
 [Try without signing in](https://www.memostem.com/demo) ·
@@ -18,15 +22,36 @@ save eligible cards directly to My Knowledge.
 [Terms](https://www.memostem.com/terms) ·
 [Support](https://www.memostem.com/support) ·
 [Security](SECURITY.md) ·
-[Contact](mailto:support@girapphe.com)
+[support@girapphe.com](mailto:support@girapphe.com)
 
 This public repository is the official distribution source for MemoStem's
 chat-host skills, plugin packages, and hosted remote MCP connection metadata.
-ChatGPT, Claude, Kimi, Gemini and Grok are the primary channels; Codex and
-Claude Code are compatible secondary channels.
 The MemoStem application and server implementation remain private.
 Distributable manifests, skills, examples, and documentation have no mirrored
 authoring copy in that private repository.
+
+## Where to get MemoStem
+
+ChatGPT and Claude are the primary hosts. Status is as of the last repository
+update; a provider review is an external state, so a manifest in this repository
+does not prove a listing is live.
+
+| Host | Install | Status |
+| --- | --- | --- |
+| ChatGPT | Open the [MemoStem listing in the ChatGPT app directory](https://chatgpt.com/plugins/plugin_asdk_app_6ab2c7ad97a48191a10f7d75a95de2ab?q=memostem) and connect. | Listed |
+| Claude (web, desktop, mobile) | Find MemoStem in the [Claude Connectors Directory](https://claude.ai/directory?q=MemoStem), or add the endpoint below as a custom connector. | Submitted, in review |
+| Claude Code | `claude plugin marketplace add girapphe/memostem-plugins`<br>`claude plugin install memostem@memostem` | Available from this repo |
+| Codex | `codex plugin marketplace add girapphe/memostem-plugins --ref main`<br>`codex plugin add memostem@memostem`<br>`codex mcp login memostem --scopes knowledge:drafts:create` | Available from this repo |
+| Gemini CLI extension | `gemini extensions install https://github.com/girapphe/memostem-plugins` | Available from this repo |
+| Gemini web (Google Connected Apps) | Not installable yet; see [Gemini](#gemini). | Preview waitlist |
+| Cursor | Marketplace listing pending; the plugin manifests are in this repo. | Submitted, in review |
+| Grok Bot | Marketplace listing pending ([xai-org/plugin-marketplace#2395](https://github.com/xai-org/plugin-marketplace/pull/2395)). | Submitted, in review |
+| Meta Muse | Not installable yet. | Submitted |
+| Kimi | None. | Not available |
+
+The production Streamable HTTP MCP endpoint for any MCP-capable host is
+`https://mcp.memostem.com/mcp`. Maintainers: see
+[docs/maintainers.md](docs/maintainers.md) for packaging, validation and release.
 
 ## Save here, reuse in another AI conversation
 
@@ -41,6 +66,10 @@ access to another host's conversation history.
 | Save | Save this explanation of EUV lithography as one atomic memo draft. | 방금 설명한 EUV 노광 원리를 메모 초안 하나로 저장해 줘. |
 | Retrieve | Find my approved MemoStem knowledge about EUV. | MemoStem에서 내가 승인한 EUV 지식을 찾아줘. |
 | Select | Show candidates from the concepts we just discussed. | 방금 이야기한 개념 중 저장할 후보를 보여줘. |
+
+A [usage recording](docs/demos/README.md) shows the 0.6.2 guest flow. Since
+then, picker-selected cards go straight to My Knowledge and other saves go to
+Inbox, and the assistant tells you where each card went.
 
 ## Why MemoStem
 
@@ -130,14 +159,6 @@ https://mcp.memostem.com/mcp
 ### ChatGPT
 
 Open the [MemoStem listing in ChatGPT Plugins](https://chatgpt.com/plugins/plugin_asdk_app_6ab2c7ad97a48191a10f7d75a95de2ab?q=memostem).
-
-Maintainers publish through the OpenAI plugin portal with a ZIP built by
-`npm run package:portal` (the `memostem` skill, `assets/`, and a generated
-root `plugin.json`; no hooks and no `.app.json`). The MCP server is connected
-separately in the portal (**With MCP**, **Universal**, URL above). A new
-version of an existing listing must keep its MCP declaration: pass
-`--name=<portal package name>` and `--with-mcp-json` to add the generated
-root `mcp.json`.
 The public
 [MemoStem connection page](https://www.memostem.com/plugins) explains the
 privacy boundary and points signed-in users to the in-product setup guide.
@@ -147,44 +168,41 @@ connections request `openid`, `knowledge:drafts:create`,
 `knowledge:context:read`, and `knowledge:drafts:status`. Existing grants are not
 upgraded automatically; disconnect and reconnect, or consent again, to add
 read access. `openid` is used only for identity; the defaults exclude
-`profile`, `email`, metadata scopes, and `offline_access`. GitHub publication
-alone does not list or activate a ChatGPT plugin.
+`profile`, `email`, metadata scopes, and `offline_access`.
 
 ### Claude
 
-Find MemoStem in the [Claude Connectors Directory](https://claude.ai/directory?q=MemoStem).
-
-Add the same endpoint as a custom connector in Claude and complete MemoStem
-OAuth. Claude can also load the Git marketplace below for Claude Code and
-compatible plugin surfaces.
-
-### Kimi
-
-Import this repository with Kimi Work's Plugin Builder, install from Personal,
-and complete OAuth. Review the converted skill and MCP settings before use.
-See the [Kimi guide](docs/mcp.md#kimi). Marketplace approval is separate.
+Find MemoStem in the [Claude Connectors Directory](https://claude.ai/directory?q=MemoStem)
+(submitted, in review). Until it is listed, add the same endpoint as a custom
+connector in Claude and complete MemoStem OAuth. Claude Code and compatible
+plugin surfaces can load the Git marketplace below.
 
 ### Gemini
 
-Use Gemini Apps → Connected Apps → Custom apps with the same MCP endpoint.
-Current access conditions include US location, age 18+, a personal account,
-English and Keep Activity enabled. See the [Gemini guide](docs/mcp.md#gemini).
+Gemini has two separate paths. They share the MCP endpoint but nothing else.
 
-### Grok
+- **Gemini web (Google Connected Apps)** is a preview waitlist, not an install
+  from this repository. Once access is granted, use Gemini Apps → Connected
+  Apps → Custom apps with the endpoint. Current access conditions include US
+  location, age 18+, a personal account, English and Keep Activity enabled. See
+  the [Gemini guide](docs/mcp.md#gemini).
+- **Gemini CLI extension** is available from this repository:
+  `gemini extensions install https://github.com/girapphe/memostem-plugins`.
+  It connects the same endpoint and loads [`GEMINI.md`](GEMINI.md) with the
+  consent and destination rules. It is not the Gemini web integration.
 
-Use Grok's Connectors → New Connector → Custom and complete authentication.
-See the [Grok guide](docs/mcp.md#grok); this is the general-chat connector.
-
-### Cursor and Grok Bot
+### Cursor, Grok Bot and Meta Muse
 
 The repository includes a Cursor-format plugin (`.cursor-plugin/marketplace.json`
 and `plugins/memostem/.cursor-plugin/plugin.json`) that reuses the same
-`memostem` skill and MCP endpoint. Marketplace listing is a separate review and
-is not live until approved; see the [guide](docs/mcp.md#cursor-and-grok-bot).
+`memostem` skill and MCP endpoint. Cursor and Grok Bot marketplace listings are
+submitted and in review, and are not live until approved; see the
+[guide](docs/mcp.md#cursor-and-grok-bot). Meta Muse is submitted. Grok's
+general-chat custom connector is described in the [Grok guide](docs/mcp.md#grok).
 
 A custom MCP connection exposes server tools and instructions; it does not
 install this repository's SKILL.md. Plugin loading and proactive suggestions
-depend on the host. Channel availability requires actual account verification.
+depend on the host.
 
 See [the MCP connection guide](docs/mcp.md) for provider-specific setup and
 server-side OpenAI API usage.
@@ -217,7 +235,7 @@ candidate, consent and draft flow to recent conversation context actually
 provided by the host. If that context is unavailable, it reports the limitation
 instead of fabricating a candidate. It never transfers the source transcript.
 
-## Secondary channels: install the Git plugin
+## Install from this repository: Codex and Claude Code
 
 ### Codex
 
@@ -348,35 +366,10 @@ study, draft status, and save recovery through the available MemoStem tools.
 Developer maintenance skills belong in the private application repository and
 are excluded from every public plugin package.
 
-## Publishing
+## Contributing and releases
 
-- Remote server metadata is published from `server.json` to the official MCP
-  Registry when a GitHub Release is published.
-- `gemini-extension.json` is a remote-MCP-only Gemini CLI extension manifest
-  (no skill, no credentials). It is not listed until the repository carries the
-  `gemini-cli-extension` topic.
-- Provider review and approval are external states: a public repository or a
-  successful registry workflow does not prove a directory listing is live.
-- Bump the release version everywhere with `npm run version:set -- <x.y.z>`.
-
-## Validate locally
-
-```bash
-npm run check
-python3 /path/to/plugin-creator/scripts/validate_plugin.py plugins/memostem
-claude plugin validate .
-claude plugin validate plugins/memostem
-```
-
-`npm run check` is dependency-free. It validates both marketplaces,
-cross-platform metadata, the skill tree, MCP Registry metadata, the
-public/private boundary, symlinks, common secret patterns, and the versioned
-[`contracts/mcp-compatibility.json`](contracts/mcp-compatibility.json)
-contract, which the private application validates against its real MCP schemas.
-
-Before releasing a branch that changes the contract or its fixtures, a
-MemoStem maintainer runs the private `Public plugin compatibility` workflow
-with this branch name as `public_plugin_ref`.
+Maintainer steps (portal ZIP, local validation, versioning and release) are in
+[docs/maintainers.md](docs/maintainers.md). `npm run check` is dependency-free.
 
 ## Contact
 

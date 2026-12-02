@@ -1,0 +1,55 @@
+name: Public health
+
+# Network checks live here, not in PR CI, so pull requests stay deterministic.
+# Runs weekly and on demand; a failure means a public page or the live MCP
+# server drifted from what this repository documents.
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-health
+  cancel-in-progress: true
+
+jobs:
+  links:
+    if: github.repository == 'girapphe/memostem-plugins'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Check public links
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          # Privacy, terms, support, plugins pages and the directory links in
+          # the README, plus the docs they point to.
+          args: >-
+            --no-progress --max-retries 3 --retry-wait-time 5 --timeout 30
+            --accept 200..=299,403,429
+            --exclude '^mailto:'
+            README.md docs/mcp.md docs/maintainers.md SECURITY.md
+          fail: true
+
+  mcp-discovery:
+    if: github.repository == 'girapphe/memostem-plugins'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+
+      # Anonymous discovery against https://mcp.memostem.com/mcp. Fails when a
+      # live tool name is missing from, or unknown to, contracts/mcp-compatibility.json.
+      - name: Check live MCP discovery against the contract
+        run: npm run check:mcp-discovery
