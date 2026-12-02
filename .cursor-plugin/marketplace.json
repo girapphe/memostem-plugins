@@ -1,0 +1,17 @@
+{
+  "name": "memostem",
+  "owner": {
+    "name": "Girapphe",
+    "email": "support@girapphe.com"
+  },
+  "metadata": {
+    "description": "Owner-scoped knowledge reuse and review-first capture for AI conversations."
+  },
+  "plugins": [
+    {
+      "name": "memostem",
+      "source": "plugins/memostem",
+      "description": "Your reviewed knowledge, across AI conversations."
+    }
+  ]
+}

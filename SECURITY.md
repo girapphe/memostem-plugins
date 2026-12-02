@@ -11,7 +11,7 @@ credentials, or generated authentication state.
 ## Reporting a vulnerability
 
 Use GitHub's private vulnerability reporting for this repository, or email
-[okyong.choi@girapphe.com](mailto:okyong.choi@girapphe.com). Do not place
+[support@girapphe.com](mailto:support@girapphe.com). Do not place
 tokens, personal data, exploit details, or private MemoStem source in a public
 issue.
 

@@ -111,6 +111,37 @@ assert.deepEqual(geminiExtension, {
   description: codexManifest.description,
   mcpServers: { memostem: { httpUrl: mcp.mcpServers.memostem.url } },
 }, 'Gemini extension manifest must match the release metadata and canonical endpoint');
+
+// Cursor and Grok Bot read the Cursor-format plugin. Layout and fields follow
+// https://github.com/cursor/plugins (schemas/plugin.schema.json and
+// schemas/marketplace.schema.json); the shared skills and .mcp.json are reused.
+const cursorMarketplace = await readJson('.cursor-plugin/marketplace.json');
+const cursorManifest = await readJson('plugins/memostem/.cursor-plugin/plugin.json');
+assert.equal(cursorMarketplace.name, 'memostem');
+assert.equal(cursorMarketplace.plugins.length, 1);
+assert.deepEqual(cursorMarketplace.plugins[0], {
+  name: 'memostem',
+  source: 'plugins/memostem',
+  description: codexManifest.description,
+}, 'Cursor marketplace entry must match the release metadata');
+for (const field of ['name', 'description', 'homepage', 'repository', 'keywords']) {
+  assert.deepEqual(cursorManifest[field], codexManifest[field], `Cursor manifest drift: ${field}`);
+}
+assert.equal(cursorManifest.version, releaseVersion, 'Cursor manifest version must match the release version');
+assert.deepEqual(cursorManifest.author, { name: codexManifest.author.name, email: 'support@girapphe.com' }, 'Cursor schema allows only author name and email');
+assert.equal(cursorManifest.displayName, 'MemoStem');
+assert.equal(cursorManifest.license, 'MIT');
+assert.match(cursorManifest.name, /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/u, 'Cursor plugin name must be kebab-case');
+assert.equal(cursorManifest.skills, './skills/');
+assert.equal(cursorManifest.mcpServers, './.mcp.json');
+assert.equal(Object.hasOwn(cursorManifest, 'hooks'), false, 'Cursor manifest must not declare hooks');
+assert.equal(
+  mcp.mcpServers.memostem.url,
+  registryManifest.remotes[0].url,
+  'Cursor/Claude MCP URL must match server.json',
+);
+assert.equal((await lstat(path.join(pluginRoot, cursorManifest.logo))).isFile(), true, 'Cursor logo must exist');
+assert.equal(Object.hasOwn(cursorMarketplace.plugins[0], 'hooks'), false);
 assert.equal(packageManifest.description, codexManifest.description);
 assert.equal(registryManifest.description, codexManifest.description);
 
@@ -191,6 +222,45 @@ assert.deepEqual(compatibilityContract, {
     'review_knowledge_bundle_candidates',
   ],
   onboarding_resource_uri: 'ui://memostem/onboarding.html',
+  tool_access: {
+    signed_out_discoverable: [
+      'browse_memostem_cards',
+      'check_memostem_connection',
+      'claim_guest_knowledge_workspace',
+      'connect_memostem',
+      'create_card_drafts',
+      'create_knowledge_bundle_drafts',
+      'get_card_neighborhood',
+      'preview_knowledge_bundle',
+      'refresh_guest_knowledge_shelf_link',
+      'save_guest_knowledge_bundles',
+      'start_memostem',
+      'validate_knowledge_bundle',
+    ],
+    signed_in_only: [
+      'get_draft_batch_status',
+      'get_knowledge_context',
+      'get_topic_context',
+      'list_knowledge_catalog',
+      'review_knowledge_bundle_candidates',
+      'search_knowledge',
+      'suggest_knowledge_context',
+    ],
+    app_only: [
+      'change_memostem_saved_card',
+      'confirm_knowledge_bundle_selection',
+      'search_card_browser',
+    ],
+    write_tools: [
+      'change_memostem_saved_card',
+      'claim_guest_knowledge_workspace',
+      'confirm_knowledge_bundle_selection',
+      'create_card_drafts',
+      'create_knowledge_bundle_drafts',
+      'refresh_guest_knowledge_shelf_link',
+      'save_guest_knowledge_bundles',
+    ],
+  },
   anonymous_tools_scope: 'required_model_visible_discovery_subset',
   anonymous_tools: [
     'check_memostem_connection',
@@ -244,6 +314,7 @@ assert.deepEqual(registryManifest.remotes, [{
 assert.equal('packages' in registryManifest, false);
 
 const readme = await readFile(path.join(root, 'README.md'), 'utf8');
+const proactiveSkillSource = await readFile(path.join(skillsRoot, 'memostem', 'SKILL.md'), 'utf8');
 const connectionGuide = await readFile(path.join(root, 'docs', 'mcp.md'), 'utf8');
 for (const [label, source] of [['README', readme], ['connection guide', connectionGuide]]) {
   assert.ok(source.includes('codex mcp login memostem --scopes knowledge:drafts:create'), `${label} must document Codex OAuth`);
@@ -284,6 +355,25 @@ for (const requiredUrl of [
   'https://mcp.memostem.com/mcp',
 ]) {
   assert.match(readme, new RegExp(requiredUrl.replaceAll('.', '\\.')), `README must include ${requiredUrl}`);
+}
+
+// Every tool in the contract must appear in the connection guide's access table
+// row (`tool` | availability | read/write) and in the README unless app-only.
+const toolAccess = compatibilityContract.tool_access;
+const allKnownTools = [...toolAccess.signed_out_discoverable, ...toolAccess.signed_in_only, ...toolAccess.app_only];
+assert.equal(new Set(allKnownTools).size, allKnownTools.length, 'a tool may appear in only one access group');
+for (const tool of toolAccess.write_tools) assert.ok(allKnownTools.includes(tool), `write tool ${tool} must be a known tool`);
+for (const tool of allKnownTools) {
+  const row = connectionGuide.split('\n').find((line) => line.startsWith(`| \`${tool}\` |`));
+  assert.ok(row, `connection guide access table must list ${tool}`);
+  const cells = row.split('|').map((cell) => cell.trim());
+  assert.equal(/\bWrite\b/u.test(cells[3]), toolAccess.write_tools.includes(tool), `access table read/write must match the contract for ${tool}`);
+  if (toolAccess.app_only.includes(tool)) assert.match(cells[2], /App-only/u, `${tool} must be app-only in the access table`);
+  else assert.ok(readme.includes(tool) || tool === 'search_card_browser', `README must mention ${tool}`);
+}
+assert.ok(readme.includes('search_card_browser'), 'README must mention the app-only card browser search');
+for (const tool of ['suggest_knowledge_context', 'get_card_neighborhood']) {
+  assert.ok(proactiveSkillSource.includes(tool), `skill must describe ${tool}`);
 }
 
 const expectedSkills = [
@@ -414,6 +504,18 @@ for (const file of trackedCandidates) {
     false,
     `private application path is not allowed: ${relative}`,
   );
+}
+
+// Only the shared support mailbox may be published. A personal girapphe.com
+// address in any public file fails validation.
+const girapheAddress = /[a-z0-9._%+-]+@girapphe\.com/giu;
+for (const file of trackedCandidates) {
+  const relative = path.relative(root, file).replaceAll('\\', '/');
+  if (relative.startsWith('.omc/')) continue;
+  const text = await readFile(file, 'utf8');
+  for (const address of text.match(girapheAddress) ?? []) {
+    assert.equal(address.toLowerCase(), 'support@girapphe.com', `only support@girapphe.com may be published; found ${address} in ${relative}`);
+  }
 }
 
 for (const file of trackedCandidates) {

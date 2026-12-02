@@ -71,6 +71,44 @@ actual action in MemoStem after comparing the target, target version, sources,
 and change summary. Polling `get_draft_batch_status` reports that real state and
 does not perform a resolution.
 
+## Tool access reference
+
+Listing, visibility, and permission to execute are separate (see above). This
+table follows the live `tools/list` at `https://mcp.memostem.com/mcp` and the
+signed-in tool set; descriptions come from the server. "Signed out" means the
+tool appears in anonymous discovery; a protected tool can still require OAuth to
+run. "Write" means the tool stores or changes something; all other tools read
+or only preview.
+
+| Tool | Availability | Read / write | What the server says it does |
+| --- | --- | --- | --- |
+| `start_memostem` | Signed out and signed in | Read | Localized welcome before login, or the owner's topic labels; creates no drafts. |
+| `connect_memostem` | Signed out (starts OAuth) | Read | Connects or grants read permission, then shows topic labels; never creates knowledge. |
+| `check_memostem_connection` | Signed out and signed in | Read | Reports connection status and granted permissions; guests get status `guest`. |
+| `validate_knowledge_bundle` | Signed out | Read (no save) | Validates one selected bundle without an account and without saving. |
+| `preview_knowledge_bundle` | Signed out | Read (no save) | Transient preview of one selected bundle; nothing is saved. |
+| `save_guest_knowledge_bundles` | Signed out | Write | Stores 1 to 10 selected bundles in the private temporary guest shelf (90 days). |
+| `refresh_guest_knowledge_shelf_link` | Signed out | Write | Issues a new one-time shelf link; adds no card and invalidates the previous link. |
+| `claim_guest_knowledge_workspace` | Signed out, runs after OAuth | Write | Transfers the guest shelf to the owner as private pending drafts; never approves. |
+| `create_knowledge_bundle_drafts` | Discoverable signed out, runs after OAuth | Write | Creates pending drafts in Inbox after clear consent; cannot approve or publish. |
+| `create_card_drafts` | Discoverable signed out, runs after OAuth | Write | Compatible pending card drafts, same consent rules. |
+| `review_knowledge_bundle_candidates` | Signed in | Read (opens picker) | Shows candidates for selection; the person's click does the saving. |
+| `search_knowledge` | Signed in | Read | Searches active approved owner knowledge. |
+| `list_knowledge_catalog` | Signed in | Read | Pages owner topic and tag IDs without card bodies. |
+| `get_knowledge_context` | Signed in | Read | Canonical content for exactly the selected item IDs. |
+| `get_topic_context` | Signed in | Read | Topic context with optional lifecycle filters. |
+| `suggest_knowledge_context` | Signed in | Read | Finds suitable owner topics, tags, and related active cards before drafting; does not approve or create relationships. |
+| `get_card_neighborhood` | Discoverable signed out, runs after OAuth | Read | Bounded page of one owner card's confirmed relationships and inferred shared-tag connections. |
+| `browse_memostem_cards` | Discoverable signed out, runs after OAuth | Read | Browse or search active approved cards and open details; changes nothing. |
+| `get_draft_batch_status` | Signed in | Read | Reports whether submitted drafts are pending, approved, merged, updated, or ignored. |
+| `confirm_knowledge_bundle_selection` | App-only (picker) | Write | After the person's Save click, saves eligible selected cards to My Knowledge and reports confirmed destinations. Models must not call it. |
+| `change_memostem_saved_card` | App-only (save receipt) | Write | After Delete or Add back, moves a card to recoverable Trash or restores it. Models must not call it. |
+| `search_card_browser` | App-only (card browser) | Read | Searches or pages active approved cards inside the browser app. |
+
+Cards the picker saves directly go to My Knowledge; chat saves and cards that
+need review go to Inbox. Always tell the person where each card went, using the
+confirmed result.
+
 ## Interactive candidate picker (MCP Apps)
 
 The picker is hosted by the MemoStem MCP server. Installing this public plugin
@@ -325,8 +363,14 @@ Open grok.com/connectors → New Connector → Custom, enter the canonical MCP U
 and complete the required authentication. For Business/Enterprise, an admin
 must provision the connector before members can use it. Test in general chat,
 not Grok Build. Use `provider: "other"`; do not invent a `grok` enum value.
-Public catalog submission is a separate distribution path (a PR to
-`xai-org/plugin-marketplace`), not yet exercised for MemoStem.
+Grok Bot and Cursor read the same plugin package: `.cursor-plugin/marketplace.json`
+at the repository root and `plugins/memostem/.cursor-plugin/plugin.json`,
+following the [cursor/plugins](https://github.com/cursor/plugins) layout and
+schemas. Catalog submission to `xai-org/plugin-marketplace` is a separate
+review: add one remote entry pinned to a full commit SHA (see
+[CONTRIBUTING](https://github.com/xai-org/plugin-marketplace/blob/main/CONTRIBUTING.md)).
+That entry is submitted by a maintainer, not by this repository; listing is
+not live until it is approved.
 [Official custom connector guide](https://docs.x.ai/grok/connectors).
 
 ### Verify save and retrieve
@@ -348,6 +392,12 @@ Public catalog submission is a separate distribution path (a PR to
    owner and retrieve the approved item. No raw conversation crosses between hosts.
 
 ## Secondary coding channels
+
+### Cursor and Grok Bot
+
+The package ships Cursor-format manifests (`.cursor-plugin/`) that reuse the
+shared `skills/` folder and `.mcp.json`. Version and endpoint are validated
+against `server.json` by `npm run check`.
 
 ## Codex OAuth and the first capture
 

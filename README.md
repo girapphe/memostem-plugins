@@ -18,7 +18,7 @@ save eligible cards directly to My Knowledge.
 [Terms](https://www.memostem.com/terms) ·
 [Support](https://www.memostem.com/support) ·
 [Security](SECURITY.md) ·
-[Contact](mailto:okyong.choi@girapphe.com)
+[Contact](mailto:support@girapphe.com)
 
 This public repository is the official distribution source for MemoStem's
 chat-host skills, plugin packages, and hosted remote MCP connection metadata.
@@ -175,6 +175,13 @@ English and Keep Activity enabled. See the [Gemini guide](docs/mcp.md#gemini).
 Use Grok's Connectors → New Connector → Custom and complete authentication.
 See the [Grok guide](docs/mcp.md#grok); this is the general-chat connector.
 
+### Cursor and Grok Bot
+
+The repository includes a Cursor-format plugin (`.cursor-plugin/marketplace.json`
+and `plugins/memostem/.cursor-plugin/plugin.json`) that reuses the same
+`memostem` skill and MCP endpoint. Marketplace listing is a separate review and
+is not live until approved; see the [guide](docs/mcp.md#cursor-and-grok-bot).
+
 A custom MCP connection exposes server tools and instructions; it does not
 install this repository's SKILL.md. Plugin loading and proactive suggestions
 depend on the host. Channel availability requires actual account verification.
@@ -268,7 +275,9 @@ The separate short-lived `review_url` opens a read-only view. At capacity,
 `claim_guest_knowledge_workspace` starts OAuth and moves the same cards into
 private pending review after consent. `validate_knowledge_bundle` and
 `preview_knowledge_bundle` check one selected bundle without saving it.
-`start_memostem` displays localized onboarding or owner topic labels;
+`refresh_guest_knowledge_shelf_link` issues a new one-time shelf link when the
+person asks to reopen the shelf; it adds no card and invalidates the previous
+link. `start_memostem` displays localized onboarding or owner topic labels;
 `connect_memostem` starts read-scope OAuth when required. Neither creates a card.
 
 - `check_memostem_connection`: verify authentication and report granted scopes
@@ -294,6 +303,13 @@ private pending review after consent. `validate_knowledge_bundle` and
   The picker confirms where each card went. In chat, use the confirmed result
   when available or direct the person to the picker’s save result.
 - `create_card_drafts`: compatible concept-card draft creation.
+- `suggest_knowledge_context`: before drafting, find suitable owner topics,
+  tags, and related active cards. It does not approve knowledge or create
+  relationships.
+- `get_card_neighborhood`: read a bounded page of one owner card's confirmed
+  relationships and inferred shared-tag connections.
+- `browse_memostem_cards`: browse or search the owner's active approved cards
+  and open details; it changes nothing.
 - `get_draft_batch_status`: with `knowledge:drafts:status`, read whether each
   submitted draft is still pending or was approved, merged, updated, or ignored
   by the owner. The tool cannot execute those actions.
@@ -312,6 +328,12 @@ a conversation transcript. Question-and-answer cards use answered `question`
 bundles; they do not automatically enroll in practice. See the
 [working payload example](plugins/memostem/skills/memostem/references/atomic-memo-flashcard.json)
 and [the complete connection and capture guide](docs/mcp.md).
+
+Picker and receipt actions (`confirm_knowledge_bundle_selection`,
+`change_memostem_saved_card`) and the card-browser search
+(`search_card_browser`) are app-only: models never call them. See the
+[tool access table](docs/mcp.md#tool-access-reference) for which tools are
+available signed out, signed in, or app-only, and which write.
 
 ## Included skills
 
@@ -354,7 +376,7 @@ with this branch name as `public_plugin_ref`.
 ## Contact
 
 For support, partnership, or directory review questions, email
-[okyong.choi@girapphe.com](mailto:okyong.choi@girapphe.com). Report security
+[support@girapphe.com](mailto:support@girapphe.com). Report security
 issues as described in [SECURITY.md](SECURITY.md).
 
 ## Publication boundary
