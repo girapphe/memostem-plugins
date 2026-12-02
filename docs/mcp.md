@@ -380,8 +380,10 @@ not live until it is approved.
    and `knowledge:drafts:create` for saving. Missing grants require reconnect
    or reconsent, not wider permissions than the requested task needs.
 2. Ask "Find my approved MemoStem knowledge about EUV" / "MemoStem에서 내가
-   승인한 EUV 지식을 찾아줘." Use `get_topic_context` with its live schema;
-   omit lifecycle filters by default. Report an empty result honestly.
+   승인한 EUV 지식을 찾아줘." Use `search_knowledge`, then `get_knowledge_context`
+   for the selected result IDs (both read-only). Avoid `get_topic_context` for a
+   plain lookup: it records which cards were reused. Report an empty result
+   honestly.
 3. Ask "Save this explanation of EUV as one atomic memo draft" / "방금 설명한
    EUV 원리를 메모 초안 하나로 저장해 줘." Save only that selected general
    knowledge, then report the actual pending count and review link.
@@ -519,8 +521,10 @@ console.log(response.output_text);
 ```
 
 `OPENAI_API_KEY`, `OPENAI_MODEL`, and `MEMOSTEM_MCP_TOKEN` must be supplied by
-the caller. The PAT must explicitly include `knowledge:context:read` for the
-read tool; the Settings checkbox is intentionally unchecked by default. Never
+the caller. This example reuses context in a response, so it allows
+`get_topic_context`, which records which cards were reused. For a plain lookup
+allow `search_knowledge` and `get_knowledge_context` instead. The PAT must
+explicitly include `knowledge:context:read` for the read tool; the Settings checkbox is intentionally unchecked by default. Never
 commit token values.
 
 ## Claude Code

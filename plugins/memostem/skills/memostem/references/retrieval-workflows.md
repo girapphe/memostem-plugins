@@ -39,13 +39,14 @@ request does not authorize saving a copy, changing a card, or enrolling in pract
    deductions from what the retrieved knowledge actually states.
 
 For read-only requests (finding, looking up, or answering from saved knowledge)
-use only the tools that declare `readOnlyHint: true` and leave no usage record:
+use only the tools that declare `readOnlyHint: true` and save no per-card reuse
+record (OAuth access events are still logged):
 `list_knowledge_catalog`, `search_knowledge`, and `get_knowledge_context`. If
 they are not installed, say so instead of switching to `get_topic_context`.
 
 `get_topic_context` is not read-only: it reads cards and records which active
 cards were reused (card content is not changed). Use it only when the person
-wants a topic's context reused for their work and a usage record is acceptable,
+wants a topic's context reused for their work and a reuse record is acceptable,
 or for explicitly requested lifecycle states those tools cannot return, as
 supported by its live schema. Omit `lifecycle_states` by default so the response contains
 active confirmed owner knowledge. Do not silently include pending, archived,
