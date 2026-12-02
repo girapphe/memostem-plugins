@@ -434,3 +434,48 @@ test('connection guide access table must stay in sync with the contract', async 
   assert.equal(result.status, 1);
   assert.match(result.stderr, /access table must list suggest_knowledge_context/u);
 });
+
+test('every manifest must carry the release version', async (t) => {
+  const cases = [
+    ['server.json', (m) => { m.version = '9.9.9'; }],
+    ['gemini-extension.json', (m) => { m.version = '9.9.9'; }],
+    ['.claude-plugin/marketplace.json', (m) => { m.plugins[0].version = '9.9.9'; }],
+    ['plugins/memostem/.claude-plugin/plugin.json', (m) => { m.version = '9.9.9'; }],
+  ];
+  for (const [file, mutate] of cases) {
+    await t.test(file, async (subtest) => {
+      const temporaryRoot = await copyRepository(subtest, 'version-drift');
+      const target = path.join(temporaryRoot, file);
+      const manifest = JSON.parse(await readFile(target, 'utf8'));
+      mutate(manifest);
+      await writeFile(target, JSON.stringify(manifest));
+      const result = runValidation(temporaryRoot);
+      assert.equal(result.status, 1, file);
+      assert.match(result.stderr, /release version|9\.9\.9|actual/u);
+    });
+  }
+});
+
+test('GEMINI.md must exist and keep the consent and destination rules', async (t) => {
+  const temporaryRoot = await copyRepository(t, 'gemini-context');
+  const target = path.join(temporaryRoot, 'GEMINI.md');
+  const original = await readFile(target, 'utf8');
+  await writeFile(target, original.replace(/Inbox/gu, 'queue'));
+  let result = runValidation(temporaryRoot);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /GEMINI\.md must state: other saves go to Inbox/u);
+  await rm(target);
+  result = runValidation(temporaryRoot);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /GEMINI\.md|ENOENT/u);
+});
+
+test('Claude marketplace entry keeps category, tags and homepage', async (t) => {
+  const temporaryRoot = await copyRepository(t, 'claude-marketplace-fields');
+  const target = path.join(temporaryRoot, '.claude-plugin/marketplace.json');
+  const manifest = JSON.parse(await readFile(target, 'utf8'));
+  delete manifest.plugins[0].category;
+  await writeFile(target, JSON.stringify(manifest));
+  const result = runValidation(temporaryRoot);
+  assert.equal(result.status, 1);
+});

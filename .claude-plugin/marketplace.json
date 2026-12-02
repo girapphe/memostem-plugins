@@ -11,7 +11,16 @@
       "name": "memostem",
       "source": "./plugins/memostem",
       "description": "Your reviewed knowledge, across AI conversations.",
-      "version": "0.6.5"
+      "version": "0.6.5",
+      "homepage": "https://github.com/girapphe/memostem-plugins",
+      "category": "productivity",
+      "tags": [
+        "knowledge-management",
+        "private-knowledge",
+        "mcp",
+        "flashcards",
+        "proactive-capture"
+      ]
     }
   ]
 }

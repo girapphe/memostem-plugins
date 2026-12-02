@@ -323,6 +323,9 @@ and [unified directory](https://support.claude.com/en/articles/14328846-browse-s
 
 ### Kimi
 
+Status: Kimi is not an available MemoStem channel. The notes below are for
+maintainers evaluating a self-converted import.
+
 In Kimi Work, invoke Plugin Builder and ask it to import
 `https://github.com/girapphe/memostem-plugins`, selecting only `plugins/memostem`.
 It can convert Codex/Claude manifests or a generic root manifest to
