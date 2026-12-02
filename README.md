@@ -124,7 +124,7 @@ See [card examples and review steps](https://www.memostem.com/plugins#card-guide
 The production Streamable HTTP MCP endpoint is:
 
 ```text
-https://www.memostem.com/api/mcp
+https://mcp.memostem.com/mcp
 ```
 
 ### ChatGPT

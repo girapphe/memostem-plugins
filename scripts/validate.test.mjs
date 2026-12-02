@@ -287,7 +287,7 @@ test('portal package can ship the generated MCP declaration and never local stat
   assert.ok(files.includes('mcp.json'));
   assert.equal(files.some((file) => file.split('/').includes('.omc')), false);
   const mcp = JSON.parse(await readFile(path.join(stage, 'mcp.json'), 'utf8'));
-  assert.equal(mcp.mcpServers.memostem.url, 'https://www.memostem.com/api/mcp');
+  assert.equal(mcp.mcpServers.memostem.url, 'https://mcp.memostem.com/mcp');
   await assert.rejects(assertPortalStage(root, stage, packageVersion), /allowed entries/u);
 });
 

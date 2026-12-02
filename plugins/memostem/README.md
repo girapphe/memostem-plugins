@@ -15,7 +15,7 @@ conversations.
 - **`memostem` skill** (`skills/memostem/`): instructions for when to offer a
   capture, how to ask for consent, and how to retrieve confirmed knowledge.
 - **Remote MCP connector** (`.mcp.json`): connects to
-  `https://www.memostem.com/api/mcp` over Streamable HTTP. Guest capture needs
+  `https://mcp.memostem.com/mcp` over Streamable HTTP. Guest capture needs
   no sign-in; account tools use OAuth 2.0 when you choose to connect.
 
 ## What is sent, and where
