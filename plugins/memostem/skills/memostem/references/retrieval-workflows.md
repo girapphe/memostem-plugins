@@ -40,7 +40,8 @@ request does not authorize saving a copy, changing a card, or enrolling in pract
 
 Use `get_topic_context` as the compatibility fallback if the installed tools
 lack the preferred path, or for explicitly requested lifecycle states supported
-by its live schema. Omit `lifecycle_states` by default so the response contains
+by its live schema. It reads cards and records which active cards were reused
+(card content is not changed), so it is not a read-only tool. Omit `lifecycle_states` by default so the response contains
 active confirmed owner knowledge. Do not silently include pending, archived,
 superseded, or recoverable trashed items. Pending items are unconfirmed;
 user confirmation is not independent fact-checking.

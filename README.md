@@ -285,7 +285,9 @@ link. `start_memostem` displays localized onboarding or owner topic labels;
 - `get_topic_context`: with `knowledge:context:read`, retrieve only the
   authenticated owner's knowledge. It defaults to active confirmed items;
   callers may explicitly request `active`, `pending`, `archived`, `superseded`,
-  or recoverable `trashed` lifecycle states.
+  or recoverable `trashed` lifecycle states. It is not read-only: when it
+  returns active cards it records which cards were reused (card content is not
+  changed), and the server declares it with `readOnlyHint: false`.
 - `list_knowledge_catalog`: page through the owner's stable topic and tag IDs,
   canonical names, aliases, and active item counts without returning card bodies.
 - `search_knowledge`: search active approved, non-superseded owner knowledge;

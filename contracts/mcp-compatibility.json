@@ -152,6 +152,7 @@
       "confirm_knowledge_bundle_selection",
       "create_card_drafts",
       "create_knowledge_bundle_drafts",
+      "get_topic_context",
       "refresh_guest_knowledge_shelf_link",
       "save_guest_knowledge_bundles"
     ]
