@@ -394,3 +394,43 @@ test('Gemini extension manifest rejects version, endpoint, header and transport 
     });
   }
 });
+
+test('Cursor plugin manifests reject version, source, hooks and MCP drift', async (t) => {
+  const cases = [
+    ['version', 'plugins/memostem/.cursor-plugin/plugin.json', (m) => { m.version = '9.9.9'; }, /Cursor manifest version/u],
+    ['hooks', 'plugins/memostem/.cursor-plugin/plugin.json', (m) => { m.hooks = './hooks.json'; }, /Cursor manifest must not declare hooks/u],
+    ['mcpServers', 'plugins/memostem/.cursor-plugin/plugin.json', (m) => { m.mcpServers = './other.json'; }, /\.mcp\.json|mcpServers|actual/u],
+    ['marketplace source', '.cursor-plugin/marketplace.json', (m) => { m.plugins[0].source = 'plugins/other'; }, /Cursor marketplace entry/u],
+  ];
+  for (const [name, file, mutate, expected] of cases) {
+    await t.test(name, async (subtest) => {
+      const temporaryRoot = await copyRepository(subtest, 'cursor-plugin');
+      const target = path.join(temporaryRoot, file);
+      const manifest = JSON.parse(await readFile(target, 'utf8'));
+      mutate(manifest);
+      await writeFile(target, JSON.stringify(manifest));
+      const result = runValidation(temporaryRoot);
+      assert.equal(result.status, 1, name);
+      assert.match(result.stderr, expected);
+    });
+  }
+});
+
+test('public files may publish only the shared support address', async (t) => {
+  const personal = ['someone', 'girapphe.com'].join('@');
+  const temporaryRoot = await copyRepository(t, 'contact');
+  await writeFile(path.join(temporaryRoot, 'docs/contact.md'), `Email ${personal}\n`);
+  const result = runValidation(temporaryRoot);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /only support@girapphe\.com may be published/u);
+});
+
+test('connection guide access table must stay in sync with the contract', async (t) => {
+  const temporaryRoot = await copyRepository(t, 'tool-table');
+  const file = path.join(temporaryRoot, 'docs/mcp.md');
+  const guide = await readFile(file, 'utf8');
+  await writeFile(file, guide.replace(/^\| `suggest_knowledge_context` \|.*\n/mu, ''));
+  const result = runValidation(temporaryRoot);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /access table must list suggest_knowledge_context/u);
+});

@@ -35,4 +35,4 @@ sent to any other destination.
 - Privacy policy: https://www.memostem.com/privacy
 - Terms: https://www.memostem.com/terms
 - Support: https://www.memostem.com/support or
-  [okyong.choi@girapphe.com](mailto:okyong.choi@girapphe.com)
+  [support@girapphe.com](mailto:support@girapphe.com)

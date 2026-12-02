@@ -44,6 +44,10 @@ export async function checkMcpDiscovery(contract, call, { authenticated = false 
     assert.ok(Array.isArray(create?.visibility) && create.visibility.includes('app'), 'authenticated picker creation must be app-visible (requires knowledge:drafts:create)');
   } else {
     assert.equal(contract.anonymous_tools_scope, 'required_model_visible_discovery_subset');
+    // A live tool the contract and docs do not know about is drift to fix.
+    const known = new Set([...contract.tool_access.signed_out_discoverable, ...contract.tool_access.signed_in_only, ...contract.tool_access.app_only]);
+    const unknown = tools.map(({ name }) => name).filter((name) => !known.has(name));
+    assert.deepEqual(unknown, [], 'live tools missing from contract tool_access and the connection guide table');
     for (const name of contract.anonymous_tools) {
       const tool = findTool(name);
       assert.ok(tool, `missing anonymously discoverable tool ${name}`);

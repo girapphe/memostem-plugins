@@ -1,0 +1,24 @@
+{
+  "name": "memostem",
+  "displayName": "MemoStem",
+  "version": "0.6.5",
+  "description": "Your reviewed knowledge, across AI conversations.",
+  "author": {
+    "name": "Girapphe",
+    "email": "support@girapphe.com"
+  },
+  "homepage": "https://github.com/girapphe/memostem-plugins",
+  "repository": "https://github.com/girapphe/memostem-plugins",
+  "license": "MIT",
+  "logo": "assets/logo-mark.png",
+  "keywords": [
+    "memostem",
+    "mcp",
+    "knowledge-management",
+    "private-knowledge",
+    "proactive-capture"
+  ],
+  "category": "productivity",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json"
+}

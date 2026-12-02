@@ -15,6 +15,7 @@ const targets = [
   ['gemini-extension.json', (m) => { m.version = version; }],
   ['plugins/memostem/.claude-plugin/plugin.json', (m) => { m.version = version; }],
   ['plugins/memostem/.codex-plugin/plugin.json', (m) => { m.version = version; }],
+  ['plugins/memostem/.cursor-plugin/plugin.json', (m) => { m.version = version; }],
   ['.claude-plugin/marketplace.json', (m) => { m.plugins[0].version = version; }],
 ];
 for (const [file, update] of targets) {

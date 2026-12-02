@@ -21,6 +21,9 @@ request does not authorize saving a copy, changing a card, or enrolling in pract
    it never changes knowledge. Follow the tool's actual pagination and text
    fallback when the host cannot show the app. If it is unavailable, ask for
    a subject and use the search workflow below.
+   When the person asks how a selected card relates to others, call
+   `get_card_neighborhood` with its item ID; it is a bounded, read-only page of
+   confirmed relationships and inferred shared-tag connections.
 3. When stable topic or tag IDs would help, call `list_knowledge_catalog` and
    select relevant taxonomy from its response. Do not enumerate the entire
    library when the named subject is enough to search.

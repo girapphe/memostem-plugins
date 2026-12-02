@@ -116,5 +116,44 @@
       "deleted"
     ]
   },
-  "onboarding_resource_uri": "ui://memostem/onboarding.html"
+  "onboarding_resource_uri": "ui://memostem/onboarding.html",
+  "tool_access": {
+    "signed_out_discoverable": [
+      "browse_memostem_cards",
+      "check_memostem_connection",
+      "claim_guest_knowledge_workspace",
+      "connect_memostem",
+      "create_card_drafts",
+      "create_knowledge_bundle_drafts",
+      "get_card_neighborhood",
+      "preview_knowledge_bundle",
+      "refresh_guest_knowledge_shelf_link",
+      "save_guest_knowledge_bundles",
+      "start_memostem",
+      "validate_knowledge_bundle"
+    ],
+    "signed_in_only": [
+      "get_draft_batch_status",
+      "get_knowledge_context",
+      "get_topic_context",
+      "list_knowledge_catalog",
+      "review_knowledge_bundle_candidates",
+      "search_knowledge",
+      "suggest_knowledge_context"
+    ],
+    "app_only": [
+      "change_memostem_saved_card",
+      "confirm_knowledge_bundle_selection",
+      "search_card_browser"
+    ],
+    "write_tools": [
+      "change_memostem_saved_card",
+      "claim_guest_knowledge_workspace",
+      "confirm_knowledge_bundle_selection",
+      "create_card_drafts",
+      "create_knowledge_bundle_drafts",
+      "refresh_guest_knowledge_shelf_link",
+      "save_guest_knowledge_bundles"
+    ]
+  }
 }
