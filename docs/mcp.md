@@ -97,7 +97,7 @@ for every Write tool.
 | `search_knowledge` | Signed in | Read | Searches active approved owner knowledge. |
 | `list_knowledge_catalog` | Signed in | Read | Pages owner topic and tag IDs without card bodies. |
 | `get_knowledge_context` | Signed in | Read | Canonical content for exactly the selected item IDs. |
-| `get_topic_context` | Signed in | Write (reuse record) | Topic context with optional lifecycle filters. Returns cards and records which active cards were reused; card content is never changed. |
+| `get_topic_context` | Signed in | Write (reuse record) | Topic context with optional lifecycle filters. Returns cards and records which active cards were reused (the record can be saved at request time even if the call then fails); card content is never changed. For plain lookups use `search_knowledge` and `get_knowledge_context`. |
 | `suggest_knowledge_context` | Signed in | Read | Finds suitable owner topics, tags, and related active cards before drafting; does not approve or create relationships. |
 | `get_card_neighborhood` | Discoverable signed out, runs after OAuth | Read | Bounded page of one owner card's confirmed relationships and inferred shared-tag connections. |
 | `browse_memostem_cards` | Discoverable signed out, runs after OAuth | Read | Browse or search active approved cards and open details; changes nothing. |

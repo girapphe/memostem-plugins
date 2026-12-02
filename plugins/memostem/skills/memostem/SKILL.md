@@ -266,8 +266,11 @@ Read-only requests require `knowledge:context:read`, do not require
 `knowledge:drafts:create`, and must not create drafts. Call
 `check_memostem_connection` with `{}` first. Prefer `list_knowledge_catalog`,
 `search_knowledge`, and `get_knowledge_context` for only the selected result
-IDs; use `get_topic_context` as the fallback (it also records which active
-cards were reused, without changing card content). To choose a topic or tag before
+IDs; these three declare `readOnlyHint: true` and leave no usage record. For a
+pure lookup request never use `get_topic_context`, even as a fallback: it
+records which active cards were reused (card content is not changed) and is not
+read-only. Use it only when the person wants topic context reused for their
+work, or explicitly requests lifecycle states those tools cannot return. To choose a topic or tag before
 drafting, `suggest_knowledge_context` finds suitable owner topics, tags, and
 related active cards; it approves nothing and creates no relationships.
 `get_card_neighborhood` reads one card's confirmed relationships and inferred
