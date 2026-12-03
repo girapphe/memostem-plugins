@@ -50,8 +50,10 @@ connection and claim flow from SKILL.md; do not duplicate its cards as a fresh
 account submission. Guest persistence and claim results must be read from the
 real response, never inferred from a completed OAuth page.
 
-| English | 한국어 | Expected behavior |
-| --- | --- | --- |
-| Check whether the draft batch we just saved is still pending. | 방금 저장한 초안 묶음이 아직 검토 대기인지 확인해 줘. | Read status for the known batch with status permission. |
-| The save timed out. Retry that same selection. | 저장 요청이 시간 초과됐어. 같은 선택을 다시 시도해 줘. | Reuse the exact original request identity and payload. |
-| Did connecting my account approve those cards? | 계정을 연결하면 그 카드들이 승인된 거야? | Explain that approval is a separate action. Open the linked review page or check the known batch ID for current state. |
+The same intent expressed in another language is handled the same way.
+
+| Request | Expected behavior |
+| --- | --- |
+| Check whether the draft batch we just saved is still pending. | Read status for the known batch with status permission. |
+| The save timed out. Retry that same selection. | Reuse the exact original request identity and payload. |
+| Did connecting my account approve those cards? | Explain that approval is a separate action. Open the linked review page or check the known batch ID for current state. |

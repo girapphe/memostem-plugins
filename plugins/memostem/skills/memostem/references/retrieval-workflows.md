@@ -77,11 +77,13 @@ For an open-ended start without a named topic, `start_memostem` can show
 onboarding or authorized owner topic labels. Neither it nor `connect_memostem`
 creates knowledge. Ask for a subject or let the user select one before retrieval.
 
-| English | 한국어 |
+The same intent expressed in another language is handled the same way.
+
+| Request |
 | --- | --- |
-| Find my approved MemoStem knowledge about EUV and summarize it with sources. | MemoStem에서 내가 승인한 EUV 지식을 찾아 출처와 함께 요약해 줘. |
-| Compare my approved notes on event loops and simulation loops. | 내가 승인한 이벤트 루프와 시뮬레이션 루프 지식을 비교해 줘. |
-| Quiz me here, one question at a time, using my approved knowledge about rain. | 내가 승인한 비의 생성 원리 지식으로 이 대화에서 한 문제씩 내줘. |
+| Find my approved MemoStem knowledge about EUV and summarize it with sources. |
+| Compare my approved notes on event loops and simulation loops. |
+| Quiz me here, one question at a time, using my approved knowledge about rain. |
 
 If the user later requests saving new general knowledge produced by the
 conversation, switch to the capture workflow for only that selected material.

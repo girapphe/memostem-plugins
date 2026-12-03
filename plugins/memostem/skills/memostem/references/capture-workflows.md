@@ -12,7 +12,8 @@ SKILL.md apply to every path.
    for more. Exclude personal decisions, tasks, project status, secrets,
    sensitive material, and anything marked do not retain.
 2. If nothing qualifies, create zero cards and say so. A delegating reply such
-   as "you choose" or "알아서 저장해 줘" selects among eligible candidates only;
+   as "you choose" or "pick the useful parts and save them for me" (in any
+   language) selects among eligible candidates only;
    it never makes ineligible material eligible.
 3. If the user names the material and asks to save it, proceed without another
    confirmation. If the user asks for candidates, offer short numbered titles
@@ -211,12 +212,14 @@ schema; do not add concept-only fields to question bundles.
 
 ## Requests that work
 
-| English | 한국어 | Expected behavior |
-| --- | --- | --- |
-| Save the explanation of why cooling air forms droplets as one concept draft. | 공기가 식으면 물방울이 생기는 이유를 개념 초안 하나로 저장해 줘. | Save only that explanation; the request is specific consent. |
-| Save what's worth keeping from this conversation. | 이 대화에서 남길 만한 건 저장해 줘. | Save at most 3 eligible concept cards, takeaway first, in the conversation's language; if none qualify, save nothing and say so. |
-| Show candidates from the concepts we just discussed; let me choose. | 방금 이야기한 개념 중 저장할 후보를 보여줘. 내가 고를게. | Present candidates with none selected; wait for selection. |
-| Save only candidates 1 and 3 as question-and-answer drafts. | 후보 1번과 3번만 문답 초안으로 저장해 줘. | Create exactly those question bundles, then report pending review. |
+The same intent expressed in another language is handled the same way.
+
+| Request | Expected behavior |
+| --- | --- |
+| Save the explanation of why cooling air forms droplets as one concept draft. | Save only that explanation; the request is specific consent. |
+| Save what's worth keeping from this conversation. | Save at most 3 eligible concept cards, takeaway first, in the conversation's language; if none qualify, save nothing and say so. |
+| Show candidates from the concepts we just discussed; let me choose. | Present candidates with none selected; wait for selection. |
+| Save only candidates 1 and 3 as question-and-answer drafts. | Create exactly those question bundles, then report pending review. |
 
 A bare “remember useful things” allows future offers, not automatic capture.
 If material is ineligible or unavailable in the provided conversation context,
