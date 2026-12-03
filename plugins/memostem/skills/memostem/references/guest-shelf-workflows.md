@@ -58,8 +58,10 @@ calling `save_guest_knowledge_bundles`.
 
 For retries and uncertain results, follow [recovery](recovery-workflows.md).
 
-| English | 한국어 | Expected behavior |
-| --- | --- | --- |
-| Save this explanation without an account. | 계정 없이 이 설명 저장해 줘. | Save only that selection to the guest shelf; share only the review URL. |
-| The shelf link expired. Open it again. | 보관함 링크가 만료됐어. 다시 열어 줘. | Refresh the link with the private token; report no new save. |
-| The shelf is full. Move it to my account. | 보관함이 꽉 찼어. 내 계정으로 옮겨 줘. | Connect with consent, claim the same workspace, report the real claimed count. |
+The same intent expressed in another language is handled the same way.
+
+| Request | Expected behavior |
+| --- | --- |
+| Save this explanation without an account. | Save only that selection to the guest shelf; share only the review URL. |
+| The shelf link expired. Open it again. | Refresh the link with the private token; report no new save. |
+| The shelf is full. Move it to my account. | Connect with consent, claim the same workspace, report the real claimed count. |

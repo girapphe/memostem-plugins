@@ -83,13 +83,12 @@ count; a card that teaches two ideas is harder to review than either one.
 
 ### Delegation is not eligibility
 
-A reply such as "you choose", "save what's worth it", "알아서 골라서 저장해 줘",
-or "yes, whatever you think" delegates the choice among eligible candidates. It
+A reply such as "you choose", "save what's worth it", "pick the useful parts and
+save them for me", or "yes, whatever you think", in any language, delegates the choice among eligible candidates. It
 does not make ineligible material eligible. When nothing in the conversation
 passes the tests above, create zero cards and say so plainly in the
 conversation's language, for example "Nothing here is general knowledge worth
-keeping, so I didn't save anything." or "이 대화에는 남길 만한 일반 지식이 없어서
-저장하지 않았어요." The same applies
+keeping, so I didn't save anything." The same applies
 to a direct "save what's worth keeping" request on the first turn: if nothing
 qualifies, say so instead of listing ineligible items as candidates. Never
 reframe a personal plan, preference, company decision, or task list as
@@ -140,19 +139,21 @@ Spanish. Keep established technical terms, code, and proper nouns in their
 usual form.
 
 **No format words in titles or tags.** A title names the subject, for example
-"Why CAP forces a choice under partition" in an English conversation or "TCP
-TIME_WAIT 상태가 필요한 이유" in a Korean one.
+"Why CAP forces a choice under partition" in an English conversation, or the
+equivalent subject-only title in the user's language. Answer and title cards in
+the user's language.
 Never prefix or suffix titles with format words such as memo, note, flashcard,
-recall, quiz, Q&A, summary, 메모, 플래시카드, 문답, 퀴즈, or 정리, and never use
-them as tags. Tags name subjects (`tcp`, `distributed-systems`, `분산-시스템`),
+recall, quiz, Q&A, or summary (or the equivalent word in the user's language),
+and never use them as tags. Tags name subjects (`tcp`, `distributed-systems`),
 not formats. `topic` is a readable subject name in the conversation's language,
-such as "Distributed systems" or "분산 시스템", never a hyphenated conversation
-slug.
+such as "Distributed systems", never a hyphenated conversation slug.
 
 **Standalone and concise.**
 
 - Name the subject in the title and central question. Replace "the approach
-  above", "this platform", "위의 방법", or "방금 말한" with the actual subject.
+  above", "this platform", "the method above", or "what you just said" (or the
+  equivalent in the user's language) with the actual concrete subject before
+  saving.
 - Keep one claim or mechanism per card, with only the conditions and example
   needed to understand it. A side fact belongs on the card only when the main
   point is not understandable without it; a list of options, settings, or
@@ -198,7 +199,9 @@ Ask one brief, benefit-focused yes-or-no question in the user's language. Name
 the knowledge rather than asking the user to understand cards or tool names.
 For example:
 
-> 방금 설명한 이벤트 기반 서버와 게임 시뮬레이션 루프의 차이를 복습할 수 있게 MemoStem에 초안으로 남길까요?
+> Would you like me to save the difference between an event-driven server and a game simulation loop to MemoStem as a draft, so you can review it later?
+
+Ask in the user's language; the wording above is an English example.
 
 Make at most one offer per topic. Do not repeat it after a decline. A standing
 request to remember useful things authorizes future offers, not automatic

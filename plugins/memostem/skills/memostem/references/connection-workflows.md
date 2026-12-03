@@ -58,7 +58,9 @@ For an unconnected client, do not require this OAuth check before guest capture.
 its anonymous authorization challenge is not proof that guest capture failed.
 Use the [guest shelf guide](guest-shelf-workflows.md) instead.
 
-| English | 한국어 | Expected behavior |
-| --- | --- | --- |
-| How do I get started with MemoStem? | MemoStem 어떻게 시작해? | Call `start_memostem` with the conversation locale; do not save or fetch knowledge. |
-| Connect my MemoStem account. | MemoStem 계정 연결해 줘. | Use the host OAuth flow, then check the connection; connecting saves nothing. |
+The same intent expressed in another language is handled the same way.
+
+| Request | Expected behavior |
+| --- | --- |
+| How do I get started with MemoStem? | Call `start_memostem` with the conversation locale; do not save or fetch knowledge. |
+| Connect my MemoStem account. | Use the host OAuth flow, then check the connection; connecting saves nothing. |
