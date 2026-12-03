@@ -1,0 +1,11 @@
+{
+  "_comment": "Files exempt from the no-Hangul check (scripts/check-no-hangul.mjs). Each entry holds functional Korean localization (Korean trigger phrases, example replies, or Korean-handling examples the skill reads at runtime). Do not add files without owner approval.",
+  "files": [
+    "plugins/memostem/skills/memostem/SKILL.md",
+    "plugins/memostem/skills/memostem/references/capture-workflows.md",
+    "plugins/memostem/skills/memostem/references/connection-workflows.md",
+    "plugins/memostem/skills/memostem/references/guest-shelf-workflows.md",
+    "plugins/memostem/skills/memostem/references/recovery-workflows.md",
+    "plugins/memostem/skills/memostem/references/retrieval-workflows.md"
+  ]
+}

@@ -61,11 +61,11 @@ in MemoStem. Then ask Claude or another connected host to find
 that knowledge. Sign in to the same MemoStem account in each host; no host gets
 access to another host's conversation history.
 
-| Intent | English | 한국어 |
-| --- | --- | --- |
-| Save | Save this explanation of EUV lithography as one atomic memo draft. | 방금 설명한 EUV 노광 원리를 메모 초안 하나로 저장해 줘. |
-| Retrieve | Find my approved MemoStem knowledge about EUV. | MemoStem에서 내가 승인한 EUV 지식을 찾아줘. |
-| Select | Show candidates from the concepts we just discussed. | 방금 이야기한 개념 중 저장할 후보를 보여줘. |
+| Intent | Example request |
+| --- | --- |
+| Save | Save this explanation of EUV lithography as one atomic memo draft. |
+| Retrieve | Find my approved MemoStem knowledge about EUV. |
+| Select | Show candidates from the concepts we just discussed. |
 
 A [usage recording](docs/demos/README.md) shows the 0.6.2 guest flow. Since
 then, picker-selected cards go straight to My Knowledge and other saves go to
@@ -97,12 +97,12 @@ by your intent; opening MemoStem alone does not save anything.
 
 | What you want | Try saying | What should happen |
 | --- | --- | --- |
-| Choose what to keep | “방금 설명한 개념 중 저장할 후보를 보여줘.” | Preview candidates, then save only your selection. |
-| Save a named idea | “삼투압 원리를 메모 초안 하나로 저장해 줘.” | Save the selected idea once; no repeated consent question. |
-| Reuse reviewed knowledge | “내가 승인한 EUV 지식으로 이번 질문에 답해 줘.” | Search your active confirmed knowledge and identify the sources used. |
-| Practice in this chat | “내가 승인한 EUV 지식으로 한 문제씩 퀴즈를 내 줘.” | Retrieve the selected knowledge, ask one question at a time, and keep the exercise in chat. |
-| Propose an improvement | “기존 삼투압 메모에 이 설명을 보완하는 초안을 만들어 줘.” | Prepare a complete pending proposal for your review. |
-| Check a previous save | “방금 만든 초안이 아직 검토 대기인지 확인해 줘.” | Check the known batch when status permission is available. |
+| Choose what to keep | “Show candidates from the concepts we just discussed.” | Preview candidates, then save only your selection. |
+| Save a named idea | “Save the principle of osmosis as one memo draft.” | Save the selected idea once; no repeated consent question. |
+| Reuse reviewed knowledge | “Answer this question using my approved EUV knowledge.” | Search your active confirmed knowledge and identify the sources used. |
+| Practice in this chat | “Quiz me one question at a time using my approved EUV knowledge.” | Retrieve the selected knowledge, ask one question at a time, and keep the exercise in chat. |
+| Propose an improvement | “Draft an improvement to my existing osmosis memo using this explanation.” | Prepare a complete pending proposal for your review. |
+| Check a previous save | “Check whether the draft I just created is still pending review.” | Check the known batch when status permission is available. |
 
 An in-chat quiz does not enroll knowledge in MemoStem practice or record a
 practice result. A proposed improvement takes effect only after you review it

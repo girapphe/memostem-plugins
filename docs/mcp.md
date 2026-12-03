@@ -382,13 +382,11 @@ not live until it is approved.
 1. Call `check_memostem_connection`; use `knowledge:context:read` for retrieval
    and `knowledge:drafts:create` for saving. Missing grants require reconnect
    or reconsent, not wider permissions than the requested task needs.
-2. Ask "Find my approved MemoStem knowledge about EUV" / "MemoStem에서 내가
-   승인한 EUV 지식을 찾아줘." Use `search_knowledge`, then `get_knowledge_context`
+2. Ask "Find my approved MemoStem knowledge about EUV." Use `search_knowledge`, then `get_knowledge_context`
    for the selected result IDs (both read-only). Avoid `get_topic_context` for a
    plain lookup: it records which cards were reused. Report an empty result
    honestly.
-3. Ask "Save this explanation of EUV as one atomic memo draft" / "방금 설명한
-   EUV 원리를 메모 초안 하나로 저장해 줘." Save only that selected general
+3. Ask "Save this explanation of EUV as one atomic memo draft." Save only that selected general
    knowledge, then report the actual pending count and review link.
 4. If choosing candidates, start with no selection. Check that the picker saves
    only the selected cards and shows each confirmed destination and review link.
