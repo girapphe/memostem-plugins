@@ -1,11 +1,137 @@
 {
-  "_comment": "Files exempt from the no-Hangul check (scripts/check-no-hangul.mjs). Each entry holds functional Korean localization (Korean trigger phrases, example replies, or Korean-handling examples the skill reads at runtime). Do not add files without owner approval.",
-  "files": [
-    "plugins/memostem/skills/memostem/SKILL.md",
-    "plugins/memostem/skills/memostem/references/capture-workflows.md",
-    "plugins/memostem/skills/memostem/references/connection-workflows.md",
-    "plugins/memostem/skills/memostem/references/guest-shelf-workflows.md",
-    "plugins/memostem/skills/memostem/references/recovery-workflows.md",
-    "plugins/memostem/skills/memostem/references/retrieval-workflows.md"
-  ]
+  "_comment": "Owner-approved Korean lines that are exempt from scripts/check-no-hangul.mjs. Each entry pins the sha256 of one exact line (trailing CR removed); \"line\" is informational. Any other Hangul in these files fails the check, and an entry whose line no longer exists fails as stale. The lines are functional Korean localization (trigger phrases, example replies, Korean-handling examples); do not add entries without owner approval.",
+  "files": {
+    "plugins/memostem/skills/memostem/SKILL.md": [
+      {
+        "line": 86,
+        "sha256": "50b788d6c9e4651344dd6efc128fa955c74b24943cb41eae21a9a7d81f2347e4"
+      },
+      {
+        "line": 91,
+        "sha256": "1073bf01150c7ff67ddfb7f66de2dea80ce57d118dab62dda03aab20fdb5bbcb"
+      },
+      {
+        "line": 92,
+        "sha256": "8712a39617cd593397f38b708a06a4dfc916e55cacd3eaca7db8c2645ad7df84"
+      },
+      {
+        "line": 144,
+        "sha256": "e5622ca2b1d4a5edb6442af1c98ee51114063310ce0faf0234dca1eea8f0e337"
+      },
+      {
+        "line": 146,
+        "sha256": "2d1013c1b082caa087484d70faa3c99fe3faab604b6162379e368c0fabaf0798"
+      },
+      {
+        "line": 147,
+        "sha256": "74f0e1e898cfc86717f82ce73133395e9f6dbd7b81a03925ddbf8404f20fdc54"
+      },
+      {
+        "line": 149,
+        "sha256": "f446aa4087cd9bac831d8e880cac0ec1c0b3974496f682ba0fc5e55034c98439"
+      },
+      {
+        "line": 155,
+        "sha256": "5e27e712f014fd6766ebdeb4088609d277559ece7f93143a981944d8f74403a9"
+      },
+      {
+        "line": 201,
+        "sha256": "0756fc38fe1657e2e28e70970e61fb2966ffb2aa49535d4fd655bbae689dc6aa"
+      }
+    ],
+    "plugins/memostem/skills/memostem/references/capture-workflows.md": [
+      {
+        "line": 15,
+        "sha256": "c924d60a90759fabfe31d8621c02f43f471405fad511ada605081598c866bd6e"
+      },
+      {
+        "line": 214,
+        "sha256": "ea7c09ac9a90d5f25a8f3f8d8376f4ddc31d6777843049ef36abf04b3bf63d24"
+      },
+      {
+        "line": 216,
+        "sha256": "d97b3424f4b0619012649afb7879868cbed1b8fa27e6a3714f55562ed39cb4df"
+      },
+      {
+        "line": 217,
+        "sha256": "0b7d125952cd5778351dcd5d9c2f35350bd0f0bc65c061e76baa79c839cafaaa"
+      },
+      {
+        "line": 218,
+        "sha256": "323adc8c8e451f111a493d9798e43cc5ebba83c860b2bfd9fb0222ac3dc6f69f"
+      },
+      {
+        "line": 219,
+        "sha256": "7b7bdf7643eda7994a9e6b39a7d05d1bdd1f093d19e018ff2e4ce5371ea707b5"
+      }
+    ],
+    "plugins/memostem/skills/memostem/references/connection-workflows.md": [
+      {
+        "line": 61,
+        "sha256": "ea7c09ac9a90d5f25a8f3f8d8376f4ddc31d6777843049ef36abf04b3bf63d24"
+      },
+      {
+        "line": 63,
+        "sha256": "e0d1e8fe5522212a392fd45f3193bcb69baa22910a1196becb3d34456624f4b5"
+      },
+      {
+        "line": 64,
+        "sha256": "be0c1950960c931d518e7910e60107283d31bcd78f03cfdfe6c4678b70e13a7f"
+      }
+    ],
+    "plugins/memostem/skills/memostem/references/guest-shelf-workflows.md": [
+      {
+        "line": 61,
+        "sha256": "ea7c09ac9a90d5f25a8f3f8d8376f4ddc31d6777843049ef36abf04b3bf63d24"
+      },
+      {
+        "line": 63,
+        "sha256": "41cd9895ef9b7a9d190e2211369b47b96592258b8f970d9d3e751589763136c0"
+      },
+      {
+        "line": 64,
+        "sha256": "405f16754ff9a39998dc764c450d877b540df9ecd0e6323cc286c2f39b455f57"
+      },
+      {
+        "line": 65,
+        "sha256": "9e297509c152df8ccd0227a399a20622f785b203fa3ae15a461f4ac3da8fafba"
+      }
+    ],
+    "plugins/memostem/skills/memostem/references/recovery-workflows.md": [
+      {
+        "line": 53,
+        "sha256": "ea7c09ac9a90d5f25a8f3f8d8376f4ddc31d6777843049ef36abf04b3bf63d24"
+      },
+      {
+        "line": 55,
+        "sha256": "c517146a5ead8f09c90f70ece63a223fd3cb963f916f174eb1f3de2d0080a515"
+      },
+      {
+        "line": 56,
+        "sha256": "05061e1de85c912c637d0ffeefbb86ed381d69408cdf54cee46887e22a535f9b"
+      },
+      {
+        "line": 57,
+        "sha256": "8004e37a27697d41d05fafa891d74a8a2a6e107a63bdd58aebde054a6a43fea5"
+      }
+    ],
+    "plugins/memostem/skills/memostem/references/retrieval-workflows.md": [
+      {
+        "line": 80,
+        "sha256": "b1c3f4d19aebb9671adf3a88d6dca933b8c1e6ce107b95a697d4f3e96a5dfca3"
+      },
+      {
+        "line": 82,
+        "sha256": "8d86db207252a6b07850a5672fb0267912b9c9b952a95823a76d49899119d768"
+      },
+      {
+        "line": 83,
+        "sha256": "d1849526763b813724a24a54a4fc6ae1307252f2a4d2c82829f004c35f08c3f8"
+      },
+      {
+        "line": 84,
+        "sha256": "7d4137c886f7445704b695f223ed5dd0211caa64d777da3f26e6e3722b150c29"
+      }
+    ]
+  }
 }
