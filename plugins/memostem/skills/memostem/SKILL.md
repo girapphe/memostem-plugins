@@ -140,8 +140,8 @@ usual form.
 
 **No format words in titles or tags.** A title names the subject, for example
 "Why CAP forces a choice under partition" in an English conversation, or the
-equivalent subject-only title in the user's language. Answer and title cards in
-the user's language.
+equivalent subject-only title in the language the cards are written in (see
+the conversation's language above, including a language the user asks for).
 Never prefix or suffix titles with format words such as memo, note, flashcard,
 recall, quiz, Q&A, or summary (or the equivalent word in the user's language),
 and never use them as tags. Tags name subjects (`tcp`, `distributed-systems`),

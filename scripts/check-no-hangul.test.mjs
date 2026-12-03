@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkNoHangul, hasHangul, lineHash } from './check-no-hangul.mjs';
+import { checkNoHangul, hasHangul } from './check-no-hangul.mjs';
 
 // Hangul is built from code points so this tracked file stays Hangul-free.
 const SYLLABLE = String.fromCodePoint(0xac00);
@@ -16,12 +16,12 @@ const SCRIPT = fileURLToPath(new URL('./check-no-hangul.mjs', import.meta.url));
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
 
-function repo(allow = {}) {
+function repo() {
   const cwd = mkdtempSync(path.join(tmpdir(), 'hangul-'));
   git(cwd, 'init', '-q');
   git(cwd, 'config', 'user.email', 't@example.com');
   git(cwd, 'config', 'user.name', 't');
-  put(cwd, 'scripts/hangul-allowlist.json', JSON.stringify({ files: allow }));
+  put(cwd, 'README.md', 'plain\n');
   git(cwd, 'add', '-A');
   return cwd;
 }
@@ -88,27 +88,52 @@ test('fails loudly when a tracked file cannot be read', () => {
   rmSync(cwd, { recursive: true });
 });
 
-test('allowlist pins exact lines: approved line passes, new Hangul in the same file fails', () => {
-  const approved = `approved ${SYLLABLE}`;
-  const cwd = repo({ 'doc.md': [{ line: 1, sha256: lineHash(approved) }] });
-  put(cwd, 'doc.md', `${approved}\nplain\n`);
+test('detects enclosed CJK Hangul and Hangul tone marks', () => {
+  for (const cp of [0x3200, 0x321e, 0x3260, 0x327f, 0x302e, 0x302f]) {
+    assert.ok(hasHangul(`x${String.fromCodePoint(cp)}y`), `U+${cp.toString(16)}`);
+  }
+  assert.ok(!hasHangul(`x${String.fromCodePoint(0x321f)}${String.fromCodePoint(0x3280)}y`));
+  const cwd = repo();
+  put(cwd, 'a.md', `ok\n${String.fromCodePoint(0x3200)}\n${String.fromCodePoint(0x302e)}\n`);
   git(cwd, 'add', '-A');
-  assert.deepEqual(run(cwd), { violations: [], stale: [], checked: 2 });
-  put(cwd, 'doc.md', `${approved}\nplain\nnew ${SYLLABLE}${SYLLABLE}\n${approved} extra\n`);
-  git(cwd, 'add', '-A');
-  assert.deepEqual(run(cwd).violations.map((v) => v.line), [3, 4]);
-  // CRLF endings do not change the pinned hash
-  put(cwd, 'doc.md', `${approved}\r\n`);
-  git(cwd, 'add', '-A');
-  assert.equal(run(cwd).violations.length, 0);
+  assert.deepEqual(run(cwd).violations.map((v) => v.line), [2, 3]);
   rmSync(cwd, { recursive: true });
 });
 
-test('allowlist entries whose line disappeared are reported as stale', () => {
-  const cwd = repo({ 'doc.md': [{ line: 1, sha256: lineHash(`gone ${SYLLABLE}`) }] });
-  put(cwd, 'doc.md', 'plain\n');
+test('decides text vs binary from content, not the file extension', () => {
+  const cwd = repo();
+  // Hangul text hidden behind a binary-looking extension or none at all is still checked.
+  put(cwd, 'notes.png', `${SYLLABLE}\n`);
+  put(cwd, 'Makefile', `${SYLLABLE}\n`);
+  put(cwd, 'bom.bin', Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(`${SYLLABLE}\n`)]));
   git(cwd, 'add', '-A');
-  assert.equal(run(cwd).stale.length, 1);
+  assert.deepEqual(run(cwd).violations.map((v) => v.file).sort(), ['Makefile', 'bom.bin', 'notes.png']);
+  rmSync(cwd, { recursive: true });
+});
+
+test('real binaries are skipped even when bytes look like Hangul', () => {
+  const cwd = repo();
+  const hangulBytes = Buffer.from(`${SYLLABLE}${SYLLABLE}`); // valid UTF-8 Hangul bytes
+  // NUL bytes without a UTF-16 parity pattern, and invalid UTF-8, with no telltale extension.
+  put(cwd, 'blob.dat', Buffer.concat([Buffer.from([0, 1, 2, 0xff]), hangulBytes, Buffer.from([0, 0, 0])]));
+  put(cwd, 'image.png', Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0xff, 0xfe, 0xfd]), hangulBytes, Buffer.from([0x80])]));
+  put(cwd, 'noext', Buffer.concat([Buffer.from([0xc3, 0x28]), hangulBytes]));
+  git(cwd, 'add', '-A');
+  assert.deepEqual(run(cwd).violations, []);
+  rmSync(cwd, { recursive: true });
+});
+
+test('paths containing tabs and newlines are all checked and do not collide', () => {
+  const cwd = repo();
+  put(cwd, 'a\tb.md', `${SYLLABLE}\n`);
+  put(cwd, 'a\tb\tc.md', 'clean\n');
+  put(cwd, 'line\nbreak.md', `${SYLLABLE}\n`);
+  git(cwd, 'add', '-A');
+  const r = run(cwd);
+  assert.equal(r.checked, 4);
+  assert.deepEqual(r.violations.map((v) => v.file).sort(), ['a\tb.md', 'line\nbreak.md']);
+  git(cwd, 'commit', '-qm', 'x');
+  assert.equal(run(cwd, { ref: 'HEAD' }).violations.length, 2);
   rmSync(cwd, { recursive: true });
 });
 

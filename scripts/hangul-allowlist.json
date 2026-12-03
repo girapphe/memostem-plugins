@@ -1,4 +1,0 @@
-{
-  "_comment": "Owner-approved Korean lines exempt from scripts/check-no-hangul.mjs, as {\"path\": [{\"line\": <informational>, \"sha256\": \"<hash of the exact line>\"}]}. Currently empty: no Hangul is allowed anywhere. Any other Hangul in a listed file fails, and an entry whose line no longer exists fails as stale. Do not add entries without owner approval.",
-  "files": {}
-}
