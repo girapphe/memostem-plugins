@@ -32,22 +32,16 @@ authoring copy in that private repository.
 
 ## Where to get MemoStem
 
-ChatGPT and Claude are the primary hosts. Status is as of the last repository
-update; a provider review is an external state, so a manifest in this repository
-does not prove a listing is live.
+| Host | Install |
+| --- | --- |
+| ChatGPT | Open the [MemoStem listing in the ChatGPT app directory](https://chatgpt.com/plugins/plugin_asdk_app_6ab2c7ad97a48191a10f7d75a95de2ab?q=memostem) and connect. |
+| Claude (web, desktop, mobile) | Add the endpoint below as a custom connector and complete MemoStem OAuth. |
+| Claude Code | `claude plugin marketplace add girapphe/memostem-plugins`<br>`claude plugin install memostem@memostem` |
+| Codex | `codex plugin marketplace add girapphe/memostem-plugins --ref main`<br>`codex plugin add memostem@memostem`<br>`codex mcp login memostem --scopes knowledge:drafts:create` |
+| Gemini CLI extension | `gemini extensions install https://github.com/girapphe/memostem-plugins` |
+| Any other MCP-capable host | Add the endpoint below as a custom remote connector. |
 
-| Host | Install | Status |
-| --- | --- | --- |
-| ChatGPT | Open the [MemoStem listing in the ChatGPT app directory](https://chatgpt.com/plugins/plugin_asdk_app_6ab2c7ad97a48191a10f7d75a95de2ab?q=memostem) and connect. | Listed |
-| Claude (web, desktop, mobile) | Find MemoStem in the [Claude Connectors Directory](https://claude.ai/directory?q=MemoStem), or add the endpoint below as a custom connector. | Submitted, in review |
-| Claude Code | `claude plugin marketplace add girapphe/memostem-plugins`<br>`claude plugin install memostem@memostem` | Available from this repo |
-| Codex | `codex plugin marketplace add girapphe/memostem-plugins --ref main`<br>`codex plugin add memostem@memostem`<br>`codex mcp login memostem --scopes knowledge:drafts:create` | Available from this repo |
-| Gemini CLI extension | `gemini extensions install https://github.com/girapphe/memostem-plugins` | Available from this repo |
-| Gemini web (Google Connected Apps) | Not installable yet; see [Gemini](#gemini). | Preview waitlist |
-| Cursor | Marketplace listing pending; the plugin manifests are in this repo. | Submitted, in review |
-| Grok Bot | Marketplace listing pending ([xai-org/plugin-marketplace#2395](https://github.com/xai-org/plugin-marketplace/pull/2395)). | Submitted, in review |
-| Meta Muse | Not installable yet. | Submitted |
-| Kimi | None. | Not available |
+The Cursor-format plugin manifests are also in this repository.
 
 The production Streamable HTTP MCP endpoint for any MCP-capable host is
 `https://mcp.memostem.com/mcp`. Maintainers: see
@@ -172,33 +166,30 @@ read access. `openid` is used only for identity; the defaults exclude
 
 ### Claude
 
-Find MemoStem in the [Claude Connectors Directory](https://claude.ai/directory?q=MemoStem)
-(submitted, in review). Until it is listed, add the same endpoint as a custom
-connector in Claude and complete MemoStem OAuth. Claude Code and compatible
-plugin surfaces can load the Git marketplace below.
+Add the same endpoint as a custom connector in Claude and complete MemoStem
+OAuth. Claude Code and compatible plugin surfaces can load the Git marketplace
+below.
 
 ### Gemini
 
 Gemini has two separate paths. They share the MCP endpoint but nothing else.
 
-- **Gemini web (Google Connected Apps)** is a preview waitlist, not an install
-  from this repository. Once access is granted, use Gemini Apps → Connected
-  Apps → Custom apps with the endpoint. Current access conditions include US
-  location, age 18+, a personal account, English and Keep Activity enabled. See
-  the [Gemini guide](docs/mcp.md#gemini).
+- **Gemini web (Google Connected Apps)** is configured with the endpoint, not
+  installed from this repository: use Gemini Apps → Connected Apps → Custom
+  apps. See the [Gemini guide](docs/mcp.md#gemini) for current access
+  conditions.
 - **Gemini CLI extension** is available from this repository:
   `gemini extensions install https://github.com/girapphe/memostem-plugins`.
   It connects the same endpoint and loads [`GEMINI.md`](GEMINI.md) with the
   consent and destination rules. It is not the Gemini web integration.
 
-### Cursor, Grok Bot and Meta Muse
+### Cursor and Grok Bot
 
 The repository includes a Cursor-format plugin (`.cursor-plugin/marketplace.json`
 and `plugins/memostem/.cursor-plugin/plugin.json`) that reuses the same
-`memostem` skill and MCP endpoint. Cursor and Grok Bot marketplace listings are
-submitted and in review, and are not live until approved; see the
-[guide](docs/mcp.md#cursor-and-grok-bot). Meta Muse is submitted. Grok's
-general-chat custom connector is described in the [Grok guide](docs/mcp.md#grok).
+`memostem` skill and MCP endpoint; see the
+[guide](docs/mcp.md#cursor-and-grok-bot). Grok's general-chat custom connector
+is described in the [Grok guide](docs/mcp.md#grok).
 
 A custom MCP connection exposes server tools and instructions; it does not
 install this repository's SKILL.md. Plugin loading and proactive suggestions

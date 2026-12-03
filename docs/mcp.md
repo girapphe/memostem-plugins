@@ -304,43 +304,18 @@ an MCP-only connection.
 
 ### ChatGPT
 
-Publish through the OpenAI plugin portal with a ZIP built by
-`npm run package:portal` (the `memostem` skill, assets and a root `plugin.json`;
-no hooks and no `.app.json`) and connect the MCP server separately with
-**With MCP** and **Universal**. The portal scans the connected server daily and
-on manual Rescan. Workspace policy and available app controls determine
-account access. Checked 2026-10-15:
-[Build plugins](https://developers.openai.com/plugins/build/plugins) and
-[submission and testing](https://developers.openai.com/plugins/deploy/submission).
+Open the MemoStem listing in the ChatGPT app directory and connect. Workspace
+policy and available app controls determine account access. The package layout
+is described in the OpenAI
+[Build plugins](https://developers.openai.com/plugins/build/plugins) guide.
 
 ### Claude
 
 In Claude chat/web or Desktop, add the endpoint as a custom remote connector and
-complete OAuth. Alternatively install a reviewed MCP+Skills plugin through the
-unified directory when listed. Connector setup alone does not install the skill;
+complete OAuth. Connector setup alone does not install the skill;
 Claude Code installation alone does not verify Claude chat behavior.
 [Custom connector requirements](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
 and [unified directory](https://support.claude.com/en/articles/14328846-browse-skills-connectors-and-plugins-in-one-directory).
-
-### Kimi
-
-Status: Kimi is not an available MemoStem channel. The notes below are for
-maintainers evaluating a self-converted import.
-
-In Kimi Work, invoke Plugin Builder and ask it to import
-`https://github.com/girapphe/memostem-plugins`, selecting only `plugins/memostem`.
-It can convert Codex/Claude manifests or a generic root manifest to
-`kimi.plugin.json`. Install the converted plugin from Personal, inspect that it
-contains only the shared skill and the canonical remote MCP endpoint, and
-complete OAuth. Do not add a second hand-maintained Kimi implementation.
-Use `provider: "other"` for writes; never invent a `kimi` provider value.
-
-The web experience supports MCP and Skills in supported K3/K3 Swarm and other
-listed scenarios; do not infer support in every Kimi conversation surface.
-Update by re-importing the chosen source revision and checking the converted
-output; uninstall/remove through Personal. Keep converted credentials local.
-[Import instructions](https://www.kimi.com/en/help/plugins-and-skills/create)
-and [supported surfaces](https://www.kimi.com/en/help/plugins-and-skills/overview).
 
 ### Gemini
 
@@ -370,11 +345,7 @@ not Grok Build. Use `provider: "other"`; do not invent a `grok` enum value.
 Grok Bot and Cursor read the same plugin package: `.cursor-plugin/marketplace.json`
 at the repository root and `plugins/memostem/.cursor-plugin/plugin.json`,
 following the [cursor/plugins](https://github.com/cursor/plugins) layout and
-schemas. Catalog submission to `xai-org/plugin-marketplace` is a separate
-review: add one remote entry pinned to a full commit SHA (see
-[CONTRIBUTING](https://github.com/xai-org/plugin-marketplace/blob/main/CONTRIBUTING.md)).
-That entry is submitted by a maintainer, not by this repository; listing is
-not live until it is approved.
+schemas.
 [Official custom connector guide](https://docs.x.ai/grok/connectors).
 
 ### Verify save and retrieve
@@ -456,7 +427,7 @@ not a payload to submit automatically.
   `structured_content.type` matching `knowledge_type`. The remaining supported
   types are `procedure`, `comparison`, `mechanism`, `structure`,
   `claim_evidence`, `event`, and `expression`; use the live schema for those.
-- Set `provider` to `other` in Codex, Kimi or Grok, or the actual `chatgpt`, `claude`, or
+- Set `provider` to `other` in Codex or Grok, or the actual `chatgpt`, `claude`, or
   `gemini` host. Use opaque IDs and `provenance.type: "current_conversation"`.
   The current selection can include a lesson the user explicitly quoted into
   this conversation; do not upload the referenced conversation history.
