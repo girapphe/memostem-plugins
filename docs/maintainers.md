@@ -5,7 +5,7 @@ information lives in the [README](../README.md).
 
 ## OpenAI plugin portal ZIP
 
-Maintainers publish through the OpenAI plugin portal with a ZIP built by
+The OpenAI plugin portal package is a ZIP built by
 `npm run package:portal` (the `memostem` skill, `assets/`, and a generated
 root `plugin.json`; no hooks and no `.app.json`). The MCP server is connected
 separately in the portal (**With MCP**, **Universal**, URL
@@ -27,11 +27,7 @@ both marketplaces, cross-platform metadata, one release version across every
 manifest, the Gemini extension and its `GEMINI.md`, the skill tree, MCP Registry
 metadata, the public/private boundary, symlinks, common secret patterns, and the
 versioned [`contracts/mcp-compatibility.json`](../contracts/mcp-compatibility.json)
-contract, which the private application validates against its real MCP schemas.
-
-Before releasing a branch that changes the contract or its fixtures, a
-MemoStem maintainer runs the private `Public plugin compatibility` workflow
-with this branch name as `public_plugin_ref`.
+contract.
 
 ## Scheduled health checks
 

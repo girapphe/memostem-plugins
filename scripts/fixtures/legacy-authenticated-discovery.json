@@ -1,5 +1,5 @@
 {
-  "source": "girapphe/memostem@29f057a075faacc8d740e90d573d43d130f253bd flag-OFF discovery (tool names, picker bindings, resource URIs and MIME types)",
+  "source": "Hosted server flag-OFF discovery (tool names, picker bindings, resource URIs and MIME types)",
   "read_only": {
     "tools": [
       {"name": "start_memostem"},
