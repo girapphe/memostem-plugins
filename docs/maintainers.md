@@ -6,7 +6,8 @@ information lives in the [README](../README.md).
 ## OpenAI plugin portal ZIP
 
 The OpenAI plugin portal package is a ZIP built by
-`npm run package:portal` (the `memostem` skill, `assets/`, and a generated
+`npm run package:portal` (the `memostem` skill, `assets/logo-mark.png` from
+the repository root, and a generated
 root `plugin.json`; no hooks and no `.app.json`). The MCP server is connected
 separately in the portal (**With MCP**, **Universal**, URL
 `https://mcp.memostem.com/mcp`). A new version of an existing listing must keep
@@ -54,3 +55,12 @@ These need the network, so they are not part of pull request CI.
   successful registry workflow does not prove a directory listing is live.
 - GitHub Actions are pinned to full commit SHAs with a version comment. Update
   the SHA and the comment together.
+
+## Images and the Claude plugin folder
+
+The Claude directory blocks images or fonts it cannot check, and Claude Code
+does not read a plugin `icon`. `plugins/memostem` (the folder every native
+marketplace installs) therefore ships no images or fonts; `npm run check`
+fails if one is added. The logo lives at the repository root in `assets/`:
+the Cursor manifest reads it by absolute URL and the OpenAI portal ZIP copies
+it in at build time.

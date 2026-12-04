@@ -48,6 +48,30 @@ test('Claude plugin rejects automatic and manifest-declared hooks', async (t) =>
   }
 });
 
+test('Claude plugin folder rejects images, fonts and an icon field', async (t) => {
+  for (const file of ['.claude-plugin/icon.png', 'assets/logo-mark.png', 'assets/logo.svg', 'assets/font.woff2']) {
+    await t.test(file, async (subtest) => {
+      const temporaryRoot = await copyRepository(subtest, 'claude-images');
+      const target = path.join(temporaryRoot, 'plugins/memostem', file);
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, 'x');
+      const result = runValidation(temporaryRoot);
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /is not an allowed Claude directory file type/u);
+    });
+  }
+  await t.test('icon field', async (subtest) => {
+    const temporaryRoot = await copyRepository(subtest, 'claude-icon');
+    const manifestPath = path.join(temporaryRoot, 'plugins/memostem/.claude-plugin/plugin.json');
+    const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+    manifest.icon = '.claude-plugin/icon.png';
+    await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+    const result = runValidation(temporaryRoot);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Claude manifest must not declare an icon file/u);
+  });
+});
+
 test('public validation rejects maintenance skills and unknown skills', async (t) => {
   const temporaryRoot = await copyRepository(t, 'public-boundary');
   for (const skill of ['memostem-card-hygiene', 'memostem-db-sync', 'memostem-knowledge-graph', 'memostem-protected-release', 'memostem-validation', 'future-developer-workflow']) {

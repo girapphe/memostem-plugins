@@ -14,6 +14,7 @@ export const portalForbiddenNames = ['hooks', '.app.json', '.claude-plugin', '.c
 // OpenAI listing copy for the portal ZIP. It lives outside plugins/memostem so
 // the native manifests stay the same for every other channel.
 const portalInterfacePath = 'contracts/openai-portal-interface.json';
+const portalLogoPath = 'assets/logo-mark.png';
 const forbiddenManifestKeys = ['clientSecret', 'test_credentials', 'reviewer_instructions'];
 
 async function readJson(file) {
@@ -72,7 +73,10 @@ export async function stagePortalPackage(root, stageDir, { name, withMcpJson = f
   const pluginRoot = path.join(root, 'plugins/memostem');
   await mkdir(stageDir, { recursive: true });
   await cp(path.join(pluginRoot, 'skills'), path.join(stageDir, 'skills'), { recursive: true, filter: skipLocalState });
-  await cp(path.join(pluginRoot, 'assets'), path.join(stageDir, 'assets'), { recursive: true, filter: skipLocalState });
+  // The logo lives in the repository-root assets/ folder so the Claude plugin
+  // folder ships no images; only the PNG the portal listing uses is packaged.
+  await mkdir(path.join(stageDir, 'assets'), { recursive: true });
+  await cp(path.join(root, portalLogoPath), path.join(stageDir, 'assets', path.basename(portalLogoPath)));
   if (withMcpJson) {
     await writeFile(path.join(stageDir, 'mcp.json'), `${JSON.stringify(await buildPortalMcpJson(root), null, 2)}\n`);
   }

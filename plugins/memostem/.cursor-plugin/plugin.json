@@ -1,7 +1,7 @@
 {
   "name": "memostem",
   "displayName": "MemoStem",
-  "version": "0.6.5",
+  "version": "0.6.6",
   "description": "Your reviewed knowledge, across AI conversations.",
   "author": {
     "name": "Girapphe",
@@ -10,7 +10,7 @@
   "homepage": "https://github.com/girapphe/memostem-plugins",
   "repository": "https://github.com/girapphe/memostem-plugins",
   "license": "MIT",
-  "logo": "assets/logo-mark.png",
+  "logo": "https://raw.githubusercontent.com/girapphe/memostem-plugins/main/assets/logo-mark.png",
   "keywords": [
     "memostem",
     "mcp",
