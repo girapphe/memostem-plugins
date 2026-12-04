@@ -172,7 +172,16 @@ assert.equal(
   registryManifest.remotes[0].url,
   'Cursor/Claude MCP URL must match server.json',
 );
-assert.equal((await lstat(path.join(pluginRoot, cursorManifest.logo))).isFile(), true, 'Cursor logo must exist');
+// The logo lives at the repository root, outside the Claude plugin folder, so
+// Cursor reads it by absolute URL from the default branch.
+assert.equal(
+  cursorManifest.logo,
+  'https://raw.githubusercontent.com/girapphe/memostem-plugins/main/assets/logo-mark.png',
+  'Cursor logo must be the absolute URL of the root assets/logo-mark.png',
+);
+assert.equal((await lstat(path.join(root, 'assets/logo-mark.png'))).isFile(), true, 'root assets/logo-mark.png must exist');
+assert.equal(Object.hasOwn(claudeManifest, 'icon'), false, 'Claude manifest must not declare an icon file');
+assert.equal(Object.hasOwn(codexManifest.interface, 'logo'), false, 'Codex manifest must not point at an image inside the plugin folder');
 assert.equal(Object.hasOwn(cursorMarketplace.plugins[0], 'hooks'), false);
 assert.equal(packageManifest.description, codexManifest.description);
 assert.equal(registryManifest.description, codexManifest.description);
@@ -512,9 +521,11 @@ assert.match(proactiveCaptureAgent, /allow_implicit_invocation:\s*true/u);
 assert.match(proactiveCaptureAgent, /Reply in the user's current language, or the host locale/u);
 
 // The Claude directory refuses a plugin folder holding files other than
-// Markdown, text, JSON, YAML or PNG/JPEG/GIF/WebP/ICO images (for example SVG
-// or scripts) unless the organization is Verified.
-const claudeDirectoryFile = /\.(md|txt|json|ya?ml|png|jpe?g|gif|webp|ico)$|\/(LICENSE|\.gitignore)$/iu;
+// Markdown, text, JSON or YAML (for example SVG or scripts) unless the
+// organization is Verified, and blocks images or fonts it cannot check. The
+// plugin folder therefore ships no images or fonts; the logo lives in the
+// repository-root assets/ folder.
+const claudeDirectoryFile = /\.(md|txt|json|ya?ml)$|\/(LICENSE|\.gitignore)$/iu;
 for (const file of await walk(pluginRoot)) {
   const relative = path.relative(pluginRoot, file).replaceAll('\\', '/');
   if (relative === '.DS_Store' || relative.split('/').includes('.omc')) continue;
