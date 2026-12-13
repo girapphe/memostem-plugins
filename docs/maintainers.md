@@ -64,3 +64,12 @@ marketplace installs) therefore ships no images or fonts; `npm run check`
 fails if one is added. The Codex and Cursor host packages live outside it
 under `plugins/hosts/` with byte-identical skills copies. The logo lives at
 the repository root in `assets/` for the OpenAI portal ZIP.
+
+The directory listing icon is not read from the repository after the first
+portal save: it is uploaded and reviewed in the developer portal. Adding
+`.claude-plugin/icon.png` now would be refused as a new image (v0.6.7 was
+refused for exactly that file) and would not change the listing icon.
+
+The Claude manifest declares `privacyPolicyUrl`, which the directory reads for
+the listing. It is the only web address in that manifest besides the MCP
+server url.
