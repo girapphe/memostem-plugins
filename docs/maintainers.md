@@ -70,6 +70,6 @@ portal save: it is uploaded and reviewed in the developer portal. Adding
 `.claude-plugin/icon.png` now would be refused as a new image (v0.6.7 was
 refused for exactly that file) and would not change the listing icon.
 
-The Claude manifest declares `privacyPolicyUrl`, which the directory reads for
-the listing. It is the only web address in that manifest besides the MCP
-server url.
+The Claude manifest does not declare `privacyPolicyUrl`. The directory warns
+when it is missing, but 0.6.12 and 0.6.13 declared it and were refused with
+"Needs a person's approval", so the warning is accepted.
