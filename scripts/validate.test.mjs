@@ -247,7 +247,7 @@ test('public validation rejects loss of retrieval permission or read-only bounda
 
 test('native adapter retains http transport', async (t) => {
   const temporaryRoot = await copyRepository(t, 'native-transport');
-  const filename = path.join(temporaryRoot, 'plugins/memostem/.mcp.json');
+  const filename = path.join(temporaryRoot, 'plugins/memostem/.claude-plugin/plugin.json');
   const config = JSON.parse(await readFile(filename, 'utf8'));
   config.mcpServers.memostem.type = 'streamable-http';
   await writeFile(filename, JSON.stringify(config));
@@ -423,7 +423,7 @@ test('Cursor plugin manifests reject version, source, hooks and MCP drift', asyn
   const cases = [
     ['version', 'plugins/memostem/.cursor-plugin/plugin.json', (m) => { m.version = '9.9.9'; }, /Cursor manifest version/u],
     ['hooks', 'plugins/memostem/.cursor-plugin/plugin.json', (m) => { m.hooks = './hooks.json'; }, /Cursor manifest must not declare hooks/u],
-    ['mcpServers', 'plugins/memostem/.cursor-plugin/plugin.json', (m) => { m.mcpServers = './other.json'; }, /\.mcp\.json|mcpServers|actual/u],
+    ['mcpServers', 'plugins/memostem/.cursor-plugin/plugin.json', (m) => { m.mcpServers = './other.json'; }, /inline/u],
     ['marketplace source', '.cursor-plugin/marketplace.json', (m) => { m.plugins[0].source = 'plugins/other'; }, /Cursor marketplace entry/u],
   ];
   for (const [name, file, mutate, expected] of cases) {

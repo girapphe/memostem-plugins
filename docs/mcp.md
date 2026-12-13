@@ -371,8 +371,9 @@ schemas.
 ### Cursor and Grok Bot
 
 The package ships Cursor-format manifests (`.cursor-plugin/`) that reuse the
-shared `skills/` folder and `.mcp.json`. Version and endpoint are validated
-against `server.json` by `npm run check`.
+shared `skills/` folder and declare the same inline MCP server config as the
+other host manifests. Version and endpoint are validated against `server.json`
+by `npm run check`.
 
 ## Codex OAuth and the first capture
 
@@ -512,8 +513,8 @@ export MEMOSTEM_MCP_TOKEN='replace-in-your-shell-only'
 claude mcp add-json memostem '{"type":"http","url":"https://mcp.memostem.com/mcp","headers":{"Authorization":"Bearer ${MEMOSTEM_MCP_TOKEN}"}}' --scope user
 ```
 
-Do not place the expanded token in `.mcp.json`, shell history, screenshots, or
-issues. Revoke it in MemoStem if it is exposed.
+Do not place the expanded token in MCP configuration files, shell history,
+screenshots, or issues. Revoke it in MemoStem if it is exposed.
 
 ## Claude web and Desktop
 

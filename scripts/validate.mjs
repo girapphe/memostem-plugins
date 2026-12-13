@@ -35,7 +35,16 @@ const codexMarketplace = await readJson('.agents/plugins/marketplace.json');
 const claudeMarketplace = await readJson('.claude-plugin/marketplace.json');
 const codexManifest = await readJson('plugins/memostem/.codex-plugin/plugin.json');
 const claudeManifest = await readJson('plugins/memostem/.claude-plugin/plugin.json');
-const mcp = await readJson('plugins/memostem/.mcp.json');
+const cursorManifest = await readJson('plugins/memostem/.cursor-plugin/plugin.json');
+// The MCP server is declared inline in each host manifest. The Claude directory
+// policy refuses the shared MCP config file name anywhere in plugin-package
+// text, so no plugin folder file may name it.
+const inlineMcpServers = {
+  memostem: {
+    type: 'http',
+    url: 'https://mcp.memostem.com/mcp',
+  },
+};
 const registryManifest = await readJson('server.json');
 const packageManifest = await readJson('package.json');
 const compatibilityContract = await readJson('contracts/mcp-compatibility.json');
@@ -70,7 +79,7 @@ const releaseVersion = codexManifest.version.replace(/\+codex\.[a-z0-9-]+$/u, ''
 assert.equal(packageManifest.version, releaseVersion);
 assert.equal(registryManifest.version, releaseVersion);
 assert.equal(codexManifest.skills, './skills/');
-assert.equal(codexManifest.mcpServers, './.mcp.json');
+assert.deepEqual(codexManifest.mcpServers, inlineMcpServers, 'Codex manifest must declare the MCP server inline');
 assert.match(codexManifest.version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\+codex\.[a-z0-9-]+)?$/u);
 assert.equal(codexManifest.repository, 'https://github.com/girapphe/memostem-plugins');
 assert.equal(codexManifest.homepage, codexManifest.repository);
@@ -100,14 +109,7 @@ assert.ok(claudeMarketplace.plugins[0].category.length > 0);
 assert.ok(Array.isArray(claudeMarketplace.plugins[0].tags) && claudeMarketplace.plugins[0].tags.length > 0);
 assert.ok(claudeMarketplace.plugins[0].tags.every((tag) => typeof tag === 'string' && tag.length > 0));
 
-assert.deepEqual(mcp, {
-  mcpServers: {
-    memostem: {
-      type: 'http',
-      url: 'https://mcp.memostem.com/mcp',
-    },
-  },
-});
+assert.deepEqual(claudeManifest.mcpServers, inlineMcpServers, 'Claude manifest must declare the MCP server inline');
 
 // Gemini CLI extension manifest: remote MCP only. It carries no credentials or
 // headers and no skills, because the single skill authoring copy stays under
@@ -118,7 +120,7 @@ assert.deepEqual(geminiExtension, {
   version: releaseVersion,
   description: codexManifest.description,
   contextFileName: 'GEMINI.md',
-  mcpServers: { memostem: { httpUrl: mcp.mcpServers.memostem.url } },
+  mcpServers: { memostem: { httpUrl: inlineMcpServers.memostem.url } },
 }, 'Gemini extension manifest must match the release metadata and canonical endpoint');
 // GEMINI.md is the extension's context file. It must carry the core consent and
 // destination rules from the shared skill, since the extension ships no skill.
@@ -140,9 +142,9 @@ assert.ok(geminiContext.length < 8000, 'GEMINI.md is loaded into every Gemini CL
 
 // Cursor and Grok Bot read the Cursor-format plugin. Layout and fields follow
 // https://github.com/cursor/plugins (schemas/plugin.schema.json and
-// schemas/marketplace.schema.json); the shared skills and .mcp.json are reused.
+// schemas/marketplace.schema.json); the shared skills and inline MCP server
+// config are reused.
 const cursorMarketplace = await readJson('.cursor-plugin/marketplace.json');
-const cursorManifest = await readJson('plugins/memostem/.cursor-plugin/plugin.json');
 assert.equal(cursorMarketplace.name, 'memostem');
 assert.equal(cursorMarketplace.plugins.length, 1);
 assert.deepEqual(cursorMarketplace.plugins[0], {
@@ -167,10 +169,10 @@ assert.equal(cursorManifest.displayName, 'MemoStem');
 assert.equal(cursorManifest.license, 'MIT');
 assert.match(cursorManifest.name, /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/u, 'Cursor plugin name must be kebab-case');
 assert.equal(cursorManifest.skills, './skills/');
-assert.equal(cursorManifest.mcpServers, './.mcp.json');
+assert.deepEqual(cursorManifest.mcpServers, inlineMcpServers, 'Cursor manifest must declare the MCP server inline');
 assert.equal(Object.hasOwn(cursorManifest, 'hooks'), false, 'Cursor manifest must not declare hooks');
 assert.equal(
-  mcp.mcpServers.memostem.url,
+  inlineMcpServers.memostem.url,
   registryManifest.remotes[0].url,
   'Cursor/Claude MCP URL must match server.json',
 );
@@ -249,7 +251,7 @@ assert.deepEqual(compatibilityContract, {
     input_fields: ['batch_id', 'item_id', 'version', 'action', 'receipt_token'],
     result_fields: ['id', 'title', 'version', 'deleted'],
   },
-  endpoint: mcp.mcpServers.memostem.url,
+  endpoint: inlineMcpServers.memostem.url,
   oauth_scopes: [
     'openid',
     'knowledge:drafts:create',
