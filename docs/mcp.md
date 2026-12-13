@@ -343,7 +343,7 @@ and complete the required authentication. For Business/Enterprise, an admin
 must provision the connector before members can use it. Test in general chat,
 not Grok Build. Use `provider: "other"`; do not invent a `grok` enum value.
 Grok Bot and Cursor read the same plugin package: `.cursor-plugin/marketplace.json`
-at the repository root and `plugins/memostem/.cursor-plugin/plugin.json`,
+at the repository root and `plugins/hosts/cursor/.cursor-plugin/plugin.json`,
 following the [cursor/plugins](https://github.com/cursor/plugins) layout and
 schemas.
 [Official custom connector guide](https://docs.x.ai/grok/connectors).

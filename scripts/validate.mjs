@@ -33,9 +33,9 @@ async function walk(directory) {
 
 const codexMarketplace = await readJson('.agents/plugins/marketplace.json');
 const claudeMarketplace = await readJson('.claude-plugin/marketplace.json');
-const codexManifest = await readJson('plugins/memostem/.codex-plugin/plugin.json');
+const codexManifest = await readJson('plugins/hosts/codex/.codex-plugin/plugin.json');
 const claudeManifest = await readJson('plugins/memostem/.claude-plugin/plugin.json');
-const cursorManifest = await readJson('plugins/memostem/.cursor-plugin/plugin.json');
+const cursorManifest = await readJson('plugins/hosts/cursor/.cursor-plugin/plugin.json');
 // The MCP server is declared inline in each host manifest. The Claude directory
 // policy refuses the shared MCP config file name anywhere in plugin-package
 // text, so no plugin folder file may name it.
@@ -51,7 +51,12 @@ const compatibilityContract = await readJson('contracts/mcp-compatibility.json')
 
 // Claude reads the plugin folder directly, not the separately staged OpenAI ZIP.
 // Both the automatic hook location and manifest-declared hooks are forbidden.
-assert.equal((await readdir(pluginRoot)).includes('hooks'), false, 'Claude plugin must not contain a hooks directory');
+// The Codex and Cursor manifests live outside this folder (plugins/hosts/…):
+// the directory scanner refuses their inline MCP url, so the submitted Claude
+// package must never contain those directories again.
+for (const forbiddenDir of ['hooks', '.codex-plugin', '.cursor-plugin']) {
+  assert.equal((await readdir(pluginRoot)).includes(forbiddenDir), false, `Claude plugin must not contain a ${forbiddenDir} directory`);
+}
 for (const [name, manifest] of [['Claude', claudeManifest], ['Codex', codexManifest]]) {
   assert.equal(Object.hasOwn(manifest, 'hooks'), false, `${name} manifest must not declare hooks`);
 }
@@ -61,7 +66,7 @@ assert.equal(codexMarketplace.interface.displayName, 'MemoStem');
 assert.equal(codexMarketplace.plugins.length, 1);
 assert.deepEqual(codexMarketplace.plugins[0].source, {
   source: 'local',
-  path: './plugins/memostem',
+  path: './plugins/hosts/codex',
 });
 assert.deepEqual(codexMarketplace.plugins[0].policy, {
   installation: 'AVAILABLE',
@@ -163,7 +168,7 @@ assert.equal(cursorMarketplace.name, 'memostem');
 assert.equal(cursorMarketplace.plugins.length, 1);
 assert.deepEqual(cursorMarketplace.plugins[0], {
   name: 'memostem',
-  source: 'plugins/memostem',
+  source: 'plugins/hosts/cursor',
   description: codexManifest.description,
 }, 'Cursor marketplace entry must match the release metadata');
 for (const field of ['name', 'description', 'homepage', 'repository', 'keywords']) {
@@ -584,6 +589,25 @@ for (const file of trackedCandidates) {
   const source = await readFile(file, 'utf8');
   for (const pattern of secretPatterns) {
     assert.equal(pattern.test(source), false, `possible secret in ${path.relative(root, file)}`);
+  }
+}
+
+// The Codex and Cursor host packages carry byte-identical skills copies next
+// to their manifests, because their installers copy the whole source
+// directory and cannot resolve the authoring skills across directories. This
+// runs after the secret scan above so a leaked file still fails as a secret.
+for (const host of ['codex', 'cursor']) {
+  const hostSkillsRoot = path.join(root, 'plugins', 'hosts', host, 'skills');
+  assert.deepEqual((await readdir(hostSkillsRoot)).sort(), expectedSkills, `${host} host package may contain only memostem`);
+  const sourceFiles = (await walk(skillsRoot)).map((file) => path.relative(skillsRoot, file)).sort();
+  const hostFiles = (await walk(hostSkillsRoot)).map((file) => path.relative(hostSkillsRoot, file)).sort();
+  assert.deepEqual(hostFiles, sourceFiles, `${host} skills inventory must match the authoring source`);
+  for (const file of sourceFiles) {
+    assert.deepEqual(
+      await readFile(path.join(hostSkillsRoot, file)),
+      await readFile(path.join(skillsRoot, file)),
+      `${host} skills drift: ${file}`,
+    );
   }
 }
 
