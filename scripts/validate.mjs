@@ -81,9 +81,21 @@ assert.equal(registryManifest.version, releaseVersion);
 assert.equal(codexManifest.skills, './skills/');
 assert.deepEqual(codexManifest.mcpServers, inlineMcpServers, 'Codex manifest must declare the MCP server inline');
 assert.match(codexManifest.version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\+codex\.[a-z0-9-]+)?$/u);
-assert.equal(codexManifest.repository, 'https://github.com/girapphe/memostem-plugins');
-assert.equal(codexManifest.homepage, codexManifest.repository);
-assert.equal(codexManifest.interface.websiteURL, 'https://www.memostem.com');
+// The directory policy check matches web addresses in plugin-package text even
+// in link fields other than the MCP server url, so host manifests carry no
+// homepage, repository, author url, or interface URL fields. Those links stay
+// in the repository front page and registry metadata, outside the plugin folder.
+for (const [name, manifest] of [['Claude', claudeManifest], ['Codex', codexManifest], ['Cursor', cursorManifest]]) {
+  for (const field of ['homepage', 'repository']) {
+    assert.equal(Object.hasOwn(manifest, field), false, `${name} manifest must not declare ${field}`);
+  }
+}
+assert.equal(Object.hasOwn(claudeManifest.author, 'url'), false, 'Claude author must not declare a url');
+assert.equal(Object.hasOwn(codexManifest.author, 'url'), false, 'Codex author must not declare a url');
+for (const field of ['websiteURL', 'supportURL', 'privacyPolicyURL', 'termsOfServiceURL']) {
+  assert.equal(Object.hasOwn(codexManifest.interface, field), false, `Codex interface must not declare ${field}`);
+}
+assert.equal(Object.hasOwn(claudeManifest, 'privacyPolicyUrl'), false, 'Claude manifest must not declare privacyPolicyUrl');
 assert.ok(Array.isArray(codexManifest.interface.defaultPrompt));
 assert.ok(codexManifest.interface.defaultPrompt.length <= 3);
 assert.ok(codexManifest.interface.defaultPrompt.every((prompt) => prompt.length <= 128));
@@ -102,8 +114,10 @@ for (const field of [
 assert.equal(claudeMarketplace.plugins[0].version, releaseVersion);
 assert.equal(claudeMarketplace.plugins[0].description, codexManifest.description);
 // Optional Claude marketplace entry fields (category, tags, homepage), see
-// https://code.claude.com/docs/en/plugins/marketplace-reference.md
-assert.equal(claudeMarketplace.plugins[0].homepage, codexManifest.homepage);
+// https://code.claude.com/docs/en/plugins/marketplace-reference.md. The
+// marketplace entry sits outside the submitted plugin folder, so it keeps the
+// canonical homepage even though the manifests no longer declare one.
+assert.equal(claudeMarketplace.plugins[0].homepage, 'https://github.com/girapphe/memostem-plugins');
 assert.equal(typeof claudeMarketplace.plugins[0].category, 'string');
 assert.ok(claudeMarketplace.plugins[0].category.length > 0);
 assert.ok(Array.isArray(claudeMarketplace.plugins[0].tags) && claudeMarketplace.plugins[0].tags.length > 0);
@@ -176,13 +190,10 @@ assert.equal(
   registryManifest.remotes[0].url,
   'Cursor/Claude MCP URL must match server.json',
 );
-// The logo lives at the repository root, outside the Claude plugin folder, so
-// Cursor reads it by absolute URL from the default branch.
-assert.equal(
-  cursorManifest.logo,
-  'https://raw.githubusercontent.com/girapphe/memostem-plugins/main/assets/logo-mark.png',
-  'Cursor logo must be the absolute URL of the root assets/logo-mark.png',
-);
+// The directory policy check matches the logo URL in package text, so the
+// Cursor manifest carries no logo field. The logo asset stays at the
+// repository root for the OpenAI portal ZIP.
+assert.equal(Object.hasOwn(cursorManifest, 'logo'), false, 'Cursor manifest must not declare a logo URL');
 assert.equal((await lstat(path.join(root, 'assets/logo-mark.png'))).isFile(), true, 'root assets/logo-mark.png must exist');
 // The Claude directory policy refuses images or fonts it cannot check, so the
 // plugin folder ships no icon image; the listing icon stays out of the package

@@ -1,13 +1,10 @@
 {
   "name": "memostem",
-  "version": "0.6.9",
+  "version": "0.6.10",
   "description": "Your reviewed knowledge, across AI conversations.",
   "author": {
-    "name": "Girapphe",
-    "url": "https://github.com/girapphe"
+    "name": "Girapphe"
   },
-  "homepage": "https://github.com/girapphe/memostem-plugins",
-  "repository": "https://github.com/girapphe/memostem-plugins",
   "keywords": [
     "memostem",
     "mcp",
@@ -34,10 +31,6 @@
       "Owner-scoped lifecycle context retrieval",
       "Private pending atomic memo and question-and-answer drafts"
     ],
-    "websiteURL": "https://www.memostem.com",
-    "supportURL": "https://www.memostem.com/support",
-    "privacyPolicyURL": "https://www.memostem.com/privacy",
-    "termsOfServiceURL": "https://www.memostem.com/terms",
     "brandColor": "#21124D",
     "defaultPrompt": [
       "Start MemoStem. Connect if needed, then show my topics or explain how to save knowledge.",

@@ -8,7 +8,10 @@ import path from 'node:path';
 // plugin.json is derived from the Codex manifest plus the OpenAI listing copy.
 
 export const portalRootEntries = ['assets', 'plugin.json', 'skills'];
-const sharedManifestFields = ['name', 'version', 'description', 'author', 'homepage', 'repository', 'keywords'];
+// homepage/repository stay out of the shared fields: the host manifests no
+// longer declare them (the directory policy check refuses those addresses in
+// plugin-package text), and undefined values would not survive JSON staging.
+const sharedManifestFields = ['name', 'version', 'description', 'author', 'keywords'];
 const portalSchema = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json';
 export const portalForbiddenNames = ['hooks', '.app.json', '.claude-plugin', '.codex-plugin', '.mcp.json'];
 // OpenAI listing copy for the portal ZIP. It lives outside plugins/memostem so
