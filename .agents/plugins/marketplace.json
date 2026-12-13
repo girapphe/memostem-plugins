@@ -8,7 +8,7 @@
       "name": "memostem",
       "source": {
         "source": "local",
-        "path": "./plugins/memostem"
+        "path": "./plugins/hosts/codex"
       },
       "policy": {
         "installation": "AVAILABLE",

@@ -186,7 +186,7 @@ Gemini has two separate paths. They share the MCP endpoint but nothing else.
 ### Cursor and Grok Bot
 
 The repository includes a Cursor-format plugin (`.cursor-plugin/marketplace.json`
-and `plugins/memostem/.cursor-plugin/plugin.json`) that reuses the same
+and `plugins/hosts/cursor/.cursor-plugin/plugin.json`) that reuses the same
 `memostem` skill and MCP endpoint; see the
 [guide](docs/mcp.md#cursor-and-grok-bot). Grok's general-chat custom connector
 is described in the [Grok guide](docs/mcp.md#grok).

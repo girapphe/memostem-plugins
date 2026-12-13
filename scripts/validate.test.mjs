@@ -134,6 +134,14 @@ test('public validation rejects unconfirmed save instructions in the capture gui
     assert.match(result.stderr, /capture guide must not instruct models to claim My Knowledge without confirmation/u);
   }
   await writeFile(guidePath, `${guide}\nIf no picker result appears, tell the person to check the picker’s save result.\n`);
+  // Keep the host skills copies in sync, as a real edit to the authoring
+  // source would be mirrored there and guarded by the drift check.
+  for (const host of ['codex', 'cursor']) {
+    await writeFile(
+      path.join(temporaryRoot, 'plugins/hosts', host, 'skills/memostem/references/capture-workflows.md'),
+      `${guide}\nIf no picker result appears, tell the person to check the picker’s save result.\n`,
+    );
+  }
   const result = runValidation(temporaryRoot);
   assert.equal(result.status, 0, result.stderr);
 });
@@ -301,7 +309,7 @@ test('portal package takes an existing listing name without changing the source 
   assert.equal(JSON.parse(await readFile(path.join(stage, 'plugin.json'), 'utf8')).name, name);
   await assert.rejects(assertPortalStage(root, stage, packageVersion), /portal manifest/u);
   await assert.rejects(stagePortal(t, { name: 'Bad Name' }), /invalid portal plugin name/u);
-  const source = JSON.parse(await readFile(path.join(root, 'plugins/memostem/.codex-plugin/plugin.json'), 'utf8'));
+  const source = JSON.parse(await readFile(path.join(root, 'plugins/hosts/codex/.codex-plugin/plugin.json'), 'utf8'));
   assert.equal(source.name, 'memostem');
 });
 
@@ -421,9 +429,9 @@ test('Gemini extension manifest rejects version, endpoint, header and transport 
 
 test('Cursor plugin manifests reject version, source, hooks and MCP drift', async (t) => {
   const cases = [
-    ['version', 'plugins/memostem/.cursor-plugin/plugin.json', (m) => { m.version = '9.9.9'; }, /Cursor manifest version/u],
-    ['hooks', 'plugins/memostem/.cursor-plugin/plugin.json', (m) => { m.hooks = './hooks.json'; }, /Cursor manifest must not declare hooks/u],
-    ['mcpServers', 'plugins/memostem/.cursor-plugin/plugin.json', (m) => { m.mcpServers = './other.json'; }, /inline/u],
+    ['version', 'plugins/hosts/cursor/.cursor-plugin/plugin.json', (m) => { m.version = '9.9.9'; }, /Cursor manifest version/u],
+    ['hooks', 'plugins/hosts/cursor/.cursor-plugin/plugin.json', (m) => { m.hooks = './hooks.json'; }, /Cursor manifest must not declare hooks/u],
+    ['mcpServers', 'plugins/hosts/cursor/.cursor-plugin/plugin.json', (m) => { m.mcpServers = './other.json'; }, /inline/u],
     ['marketplace source', '.cursor-plugin/marketplace.json', (m) => { m.plugins[0].source = 'plugins/other'; }, /Cursor marketplace entry/u],
   ];
   for (const [name, file, mutate, expected] of cases) {

@@ -59,8 +59,8 @@ These need the network, so they are not part of pull request CI.
 ## Images and the Claude plugin folder
 
 The Claude directory blocks images or fonts it cannot check, and Claude Code
-does not read a plugin `icon`. `plugins/memostem` (the folder every native
+does not read a plugin `icon`. `plugins/memostem` (the folder the Claude
 marketplace installs) therefore ships no images or fonts; `npm run check`
-fails if one is added. The logo lives at the repository root in `assets/`:
-the Cursor manifest reads it by absolute URL and the OpenAI portal ZIP copies
-it in at build time.
+fails if one is added. The Codex and Cursor host packages live outside it
+under `plugins/hosts/` with byte-identical skills copies. The logo lives at
+the repository root in `assets/` for the OpenAI portal ZIP.

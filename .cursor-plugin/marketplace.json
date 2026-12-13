@@ -10,7 +10,7 @@
   "plugins": [
     {
       "name": "memostem",
-      "source": "plugins/memostem",
+      "source": "plugins/hosts/cursor",
       "description": "Your reviewed knowledge, across AI conversations."
     }
   ]

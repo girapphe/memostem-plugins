@@ -48,7 +48,7 @@ export function assertPortalName(name) {
 }
 
 export async function buildPortalManifest(root, { name } = {}) {
-  const codex = await readJson(path.join(root, 'plugins/memostem/.codex-plugin/plugin.json'));
+  const codex = await readJson(path.join(root, 'plugins/hosts/codex/.codex-plugin/plugin.json'));
   const openai = await readJson(path.join(root, portalInterfacePath));
   if (name !== undefined) assertPortalName(name);
   const shared = Object.fromEntries(sharedManifestFields.map((field) => [field, codex[field]]));
@@ -61,7 +61,7 @@ export async function buildPortalManifest(root, { name } = {}) {
 // `--with-mcp-json` ships the portable config. It is generated from the inline
 // MCP declaration in the Codex manifest and is never committed as a second copy.
 export async function buildPortalMcpJson(root) {
-  const codex = await readJson(path.join(root, 'plugins/memostem/.codex-plugin/plugin.json'));
+  const codex = await readJson(path.join(root, 'plugins/hosts/codex/.codex-plugin/plugin.json'));
   return {
     $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
     mcpServers: { memostem: { type: 'streamable-http', url: codex.mcpServers.memostem.url } },
