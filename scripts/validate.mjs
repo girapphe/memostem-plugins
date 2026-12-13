@@ -90,8 +90,8 @@ assert.match(codexManifest.version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?
 // in link fields other than the MCP server url, so host manifests carry no
 // homepage, repository, author url, or interface URL fields. Those links stay
 // in the repository front page and registry metadata, outside the plugin folder.
-// That includes the Claude privacyPolicyUrl: 0.6.12 and 0.6.13 declared it and
-// the directory refused both with "Needs a person's approval".
+// The one exception is the Claude privacyPolicyUrl, a listing field the
+// directory reads and warns about when it is missing.
 for (const [name, manifest] of [['Claude', claudeManifest], ['Codex', codexManifest], ['Cursor', cursorManifest]]) {
   for (const field of ['homepage', 'repository']) {
     assert.equal(Object.hasOwn(manifest, field), false, `${name} manifest must not declare ${field}`);
@@ -102,7 +102,7 @@ assert.equal(Object.hasOwn(codexManifest.author, 'url'), false, 'Codex author mu
 for (const field of ['websiteURL', 'supportURL', 'privacyPolicyURL', 'termsOfServiceURL']) {
   assert.equal(Object.hasOwn(codexManifest.interface, field), false, `Codex interface must not declare ${field}`);
 }
-assert.equal(Object.hasOwn(claudeManifest, 'privacyPolicyUrl'), false, 'Claude manifest must not declare privacyPolicyUrl');
+assert.equal(claudeManifest.privacyPolicyUrl, 'https://www.memostem.com/privacy', 'Claude manifest must declare the privacy policy URL');
 assert.ok(Array.isArray(codexManifest.interface.defaultPrompt));
 assert.ok(codexManifest.interface.defaultPrompt.length <= 3);
 assert.ok(codexManifest.interface.defaultPrompt.every((prompt) => prompt.length <= 128));
