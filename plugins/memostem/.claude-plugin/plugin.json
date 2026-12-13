@@ -1,7 +1,7 @@
 {
   "name": "memostem",
   "displayName": "MemoStem",
-  "version": "0.6.7",
+  "version": "0.6.8",
   "license": "MIT",
   "description": "Your reviewed knowledge, across AI conversations.",
   "author": {
@@ -10,7 +10,6 @@
   },
   "homepage": "https://github.com/girapphe/memostem-plugins",
   "repository": "https://github.com/girapphe/memostem-plugins",
-  "icon": "./.claude-plugin/icon.png",
   "privacyPolicyUrl": "https://www.memostem.com/privacy",
   "keywords": [
     "memostem",

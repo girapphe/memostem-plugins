@@ -73,9 +73,8 @@ export async function stagePortalPackage(root, stageDir, { name, withMcpJson = f
   const pluginRoot = path.join(root, 'plugins/memostem');
   await mkdir(stageDir, { recursive: true });
   await cp(path.join(pluginRoot, 'skills'), path.join(stageDir, 'skills'), { recursive: true, filter: skipLocalState });
-  // The logo lives in the repository-root assets/ folder; the Claude plugin
-  // folder carries only its directory listing icon. Only the PNG the portal
-  // listing uses is packaged here.
+  // The logo lives in the repository-root assets/ folder so the Claude plugin
+  // folder ships no images; only the PNG the portal listing uses is packaged.
   await mkdir(path.join(stageDir, 'assets'), { recursive: true });
   await cp(path.join(root, portalLogoPath), path.join(stageDir, 'assets', path.basename(portalLogoPath)));
   if (withMcpJson) {

@@ -182,15 +182,10 @@ assert.equal(
   'Cursor logo must be the absolute URL of the root assets/logo-mark.png',
 );
 assert.equal((await lstat(path.join(root, 'assets/logo-mark.png'))).isFile(), true, 'root assets/logo-mark.png must exist');
-// The Claude directory listing requires a square PNG icon (512-2048px) at
-// .claude-plugin/icon.png; it is a byte copy of the root logo asset.
-assert.equal(claudeManifest.icon, './.claude-plugin/icon.png', 'Claude manifest must declare the directory icon');
-assert.equal((await lstat(path.join(pluginRoot, '.claude-plugin/icon.png'))).isFile(), true, 'Claude directory icon.png must exist');
-assert.deepEqual(
-  await readFile(path.join(pluginRoot, '.claude-plugin/icon.png')),
-  await readFile(path.join(root, 'assets/logo-mark.png')),
-  'Claude directory icon.png must match the root logo asset',
-);
+// The Claude directory policy refuses images or fonts it cannot check, so the
+// plugin folder ships no icon image; the listing icon stays out of the package
+// even though the manifest icon field itself is only a warning there.
+assert.equal(Object.hasOwn(claudeManifest, 'icon'), false, 'Claude manifest must not declare an icon file');
 assert.equal(Object.hasOwn(codexManifest.interface, 'logo'), false, 'Codex manifest must not point at an image inside the plugin folder');
 assert.equal(Object.hasOwn(cursorMarketplace.plugins[0], 'hooks'), false);
 assert.equal(packageManifest.description, codexManifest.description);
@@ -533,14 +528,12 @@ assert.match(proactiveCaptureAgent, /Reply in the user's current language, or th
 // The Claude directory refuses a plugin folder holding files other than
 // Markdown, text, JSON or YAML (for example SVG or scripts) unless the
 // organization is Verified, and blocks images or fonts it cannot check. The
-// single exception is the directory listing icon: a square PNG at
-// .claude-plugin/icon.png. Every other image stays in the repository-root
-// assets/ folder.
+// plugin folder therefore ships no images or fonts; the logo lives in the
+// repository-root assets/ folder.
 const claudeDirectoryFile = /\.(md|txt|json|ya?ml)$|\/(LICENSE|\.gitignore)$/iu;
 for (const file of await walk(pluginRoot)) {
   const relative = path.relative(pluginRoot, file).replaceAll('\\', '/');
   if (relative === '.DS_Store' || relative.split('/').includes('.omc')) continue;
-  if (relative === '.claude-plugin/icon.png') continue;
   assert.match(`/${relative}`, claudeDirectoryFile, `plugins/memostem/${relative} is not an allowed Claude directory file type`);
 }
 

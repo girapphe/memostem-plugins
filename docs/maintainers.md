@@ -58,10 +58,9 @@ These need the network, so they are not part of pull request CI.
 
 ## Images and the Claude plugin folder
 
-The Claude directory blocks images or fonts it cannot check, with one
-exception: the listing icon at `.claude-plugin/icon.png` inside the plugin
-folder (a square PNG, 512-2048px). `plugins/memostem` (the folder every native
-marketplace installs) therefore ships only that icon; `npm run check` fails
-if any other image is added. The logo lives at the repository root in
-`assets/`: the Cursor manifest reads it by absolute URL, the OpenAI portal ZIP
-copies it in at build time, and the directory icon is a copy of it.
+The Claude directory blocks images or fonts it cannot check, and Claude Code
+does not read a plugin `icon`. `plugins/memostem` (the folder every native
+marketplace installs) therefore ships no images or fonts; `npm run check`
+fails if one is added. The logo lives at the repository root in `assets/`:
+the Cursor manifest reads it by absolute URL and the OpenAI portal ZIP copies
+it in at build time.
