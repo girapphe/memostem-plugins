@@ -48,8 +48,8 @@ test('Claude plugin rejects automatic and manifest-declared hooks', async (t) =>
   }
 });
 
-test('Claude plugin folder allows only the directory icon image and requires it', async (t) => {
-  for (const file of ['assets/logo-mark.png', 'assets/logo.svg', 'assets/font.woff2']) {
+test('Claude plugin folder rejects images, fonts and an icon field', async (t) => {
+  for (const file of ['.claude-plugin/icon.png', 'assets/logo-mark.png', 'assets/logo.svg', 'assets/font.woff2']) {
     await t.test(file, async (subtest) => {
       const temporaryRoot = await copyRepository(subtest, 'claude-images');
       const target = path.join(temporaryRoot, 'plugins/memostem', file);
@@ -60,7 +60,7 @@ test('Claude plugin folder allows only the directory icon image and requires it'
       assert.match(result.stderr, /is not an allowed Claude directory file type/u);
     });
   }
-  await t.test('icon field without ./ prefix', async (subtest) => {
+  await t.test('icon field', async (subtest) => {
     const temporaryRoot = await copyRepository(subtest, 'claude-icon');
     const manifestPath = path.join(temporaryRoot, 'plugins/memostem/.claude-plugin/plugin.json');
     const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
@@ -68,21 +68,7 @@ test('Claude plugin folder allows only the directory icon image and requires it'
     await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
     const result = runValidation(temporaryRoot);
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /Claude manifest must declare the directory icon/u);
-  });
-  await t.test('icon file drift', async (subtest) => {
-    const temporaryRoot = await copyRepository(subtest, 'claude-icon-drift');
-    await writeFile(path.join(temporaryRoot, 'plugins/memostem/.claude-plugin/icon.png'), 'x');
-    const result = runValidation(temporaryRoot);
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /must match the root logo asset/u);
-  });
-  await t.test('icon file missing', async (subtest) => {
-    const temporaryRoot = await copyRepository(subtest, 'claude-icon-missing');
-    await rm(path.join(temporaryRoot, 'plugins/memostem/.claude-plugin/icon.png'));
-    const result = runValidation(temporaryRoot);
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /ENOENT/u);
+    assert.match(result.stderr, /Claude manifest must not declare an icon file/u);
   });
 });
 
