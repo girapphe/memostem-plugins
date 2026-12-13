@@ -14,9 +14,9 @@ conversations.
 
 - **`memostem` skill** (`skills/memostem/`): instructions for when to offer a
   capture, how to ask for consent, and how to retrieve confirmed knowledge.
-- **Remote MCP connector** (`.mcp.json`): connects to
-  `https://mcp.memostem.com/mcp` over Streamable HTTP. Guest capture needs
-  no sign-in; account tools use OAuth 2.0 when you choose to connect.
+- **Remote MCP connector**: connects to the MemoStem MCP endpoint over
+  Streamable HTTP. Guest capture needs no sign-in; account tools use
+  OAuth 2.0 when you choose to connect.
 
 ## What is sent, and where
 
@@ -31,8 +31,5 @@ sent to any other destination.
 
 ## Links
 
-- Connection guide: https://github.com/girapphe/memostem-plugins/blob/main/docs/mcp.md
-- Privacy policy: https://www.memostem.com/privacy
-- Terms: https://www.memostem.com/terms
-- Support: https://www.memostem.com/support or
-  [support@girapphe.com](mailto:support@girapphe.com)
+- Connection guide, privacy policy, terms, and support contact: linked from
+  this plugin's listing metadata and the public repository front page.

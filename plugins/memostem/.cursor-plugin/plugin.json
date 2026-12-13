@@ -1,11 +1,10 @@
 {
   "name": "memostem",
   "displayName": "MemoStem",
-  "version": "0.6.6",
+  "version": "0.6.7",
   "description": "Your reviewed knowledge, across AI conversations.",
   "author": {
-    "name": "Girapphe",
-    "email": "support@girapphe.com"
+    "name": "Girapphe"
   },
   "homepage": "https://github.com/girapphe/memostem-plugins",
   "repository": "https://github.com/girapphe/memostem-plugins",

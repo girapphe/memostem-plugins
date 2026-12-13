@@ -329,9 +329,9 @@ Use `destinations` for current card locations when available. Report the
 returned `bundle_count` (or `draft_count` for `create_card_drafts`) and
 `review_url`.
 New drafts stay private and pending in Inbox until approval. Replays can
-report a different current location. For an older pending-only result, give
-the confirmed count and use the returned `review_path` on
-`https://www.memostem.com` if needed.
+report a different current place. For an older pending-only result, give
+the confirmed count and use the returned `review_path` on the MemoStem
+website if needed.
 Report guest saves as temporary shelf saves. For a successful claim, report
 the transferred count and share the returned review link. Check the linked
 batches separately before reporting the cards’ current locations.
