@@ -1,7 +1,7 @@
 {
   "name": "memostem",
   "displayName": "MemoStem",
-  "version": "0.6.8",
+  "version": "0.6.9",
   "license": "MIT",
   "description": "Your reviewed knowledge, across AI conversations.",
   "author": {
@@ -17,5 +17,11 @@
     "knowledge-management",
     "private-knowledge",
     "proactive-capture"
-  ]
+  ],
+  "mcpServers": {
+    "memostem": {
+      "type": "http",
+      "url": "https://mcp.memostem.com/mcp"
+    }
+  }
 }

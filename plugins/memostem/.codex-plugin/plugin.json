@@ -1,6 +1,6 @@
 {
   "name": "memostem",
-  "version": "0.6.8",
+  "version": "0.6.9",
   "description": "Your reviewed knowledge, across AI conversations.",
   "author": {
     "name": "Girapphe",
@@ -16,7 +16,12 @@
     "proactive-capture"
   ],
   "skills": "./skills/",
-  "mcpServers": "./.mcp.json",
+  "mcpServers": {
+    "memostem": {
+      "type": "http",
+      "url": "https://mcp.memostem.com/mcp"
+    }
+  },
   "interface": {
     "displayName": "MemoStem",
     "shortDescription": "Reviewed knowledge across AI chats",

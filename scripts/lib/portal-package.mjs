@@ -55,13 +55,13 @@ export async function buildPortalManifest(root, { name } = {}) {
 }
 
 // An existing portal listing rejects a ZIP that omits its MCP declaration, so
-// `--with-mcp-json` ships the portable config. It is generated from the
-// committed `.mcp.json` endpoint and is never committed as a second copy.
+// `--with-mcp-json` ships the portable config. It is generated from the inline
+// MCP declaration in the Codex manifest and is never committed as a second copy.
 export async function buildPortalMcpJson(root) {
-  const mcp = await readJson(path.join(root, 'plugins/memostem/.mcp.json'));
+  const codex = await readJson(path.join(root, 'plugins/memostem/.codex-plugin/plugin.json'));
   return {
     $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
-    mcpServers: { memostem: { type: 'streamable-http', url: mcp.mcpServers.memostem.url } },
+    mcpServers: { memostem: { type: 'streamable-http', url: codex.mcpServers.memostem.url } },
   };
 }
 

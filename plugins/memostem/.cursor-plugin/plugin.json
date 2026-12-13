@@ -1,7 +1,7 @@
 {
   "name": "memostem",
   "displayName": "MemoStem",
-  "version": "0.6.8",
+  "version": "0.6.9",
   "description": "Your reviewed knowledge, across AI conversations.",
   "author": {
     "name": "Girapphe"
@@ -19,5 +19,10 @@
   ],
   "category": "productivity",
   "skills": "./skills/",
-  "mcpServers": "./.mcp.json"
+  "mcpServers": {
+    "memostem": {
+      "type": "http",
+      "url": "https://mcp.memostem.com/mcp"
+    }
+  }
 }

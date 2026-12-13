@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "memostem": {
-      "type": "http",
-      "url": "https://mcp.memostem.com/mcp"
-    }
-  }
-}
