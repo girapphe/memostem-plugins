@@ -5,7 +5,7 @@ request does not authorize saving a copy, changing a card, or enrolling in pract
 
 ## Retrieve only the needed context
 
-1. Discover the installed tools and call `check_memostem_connection` with `{}`.
+1. Discover the available tools and call `check_memostem_connection` with `{}`.
    Require `status: "connected"` and `knowledge:context:read` in
    `granted_scopes`. Read-only requests do not require
    `knowledge:drafts:create` and must not create drafts. If the call produces
@@ -42,7 +42,7 @@ For read-only requests (finding, looking up, or answering from saved knowledge)
 use only the tools that declare `readOnlyHint: true` and save no per-card reuse
 record (OAuth access events are still logged):
 `list_knowledge_catalog`, `search_knowledge`, and `get_knowledge_context`. If
-they are not installed, say so instead of switching to `get_topic_context`.
+they are not available, say so instead of switching to `get_topic_context`.
 
 `get_topic_context` is not read-only: it reads cards and records which active
 cards were reused (card content is not changed). Use it only when the person
