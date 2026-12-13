@@ -102,7 +102,7 @@ assert.equal(Object.hasOwn(codexManifest.author, 'url'), false, 'Codex author mu
 for (const field of ['websiteURL', 'supportURL', 'privacyPolicyURL', 'termsOfServiceURL']) {
   assert.equal(Object.hasOwn(codexManifest.interface, field), false, `Codex interface must not declare ${field}`);
 }
-assert.equal(claudeManifest.privacyPolicyUrl, 'https://www.memostem.com/privacy', 'Claude manifest must declare the privacy policy URL');
+assert.equal(claudeManifest.privacyPolicyUrl, 'https://www.memostem.com/en/privacy', 'Claude manifest must declare the privacy policy URL');
 assert.ok(Array.isArray(codexManifest.interface.defaultPrompt));
 assert.ok(codexManifest.interface.defaultPrompt.length <= 3);
 assert.ok(codexManifest.interface.defaultPrompt.every((prompt) => prompt.length <= 128));

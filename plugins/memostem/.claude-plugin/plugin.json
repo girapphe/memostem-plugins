@@ -1,13 +1,13 @@
 {
   "name": "memostem",
   "displayName": "MemoStem",
-  "version": "0.6.12",
+  "version": "0.6.13",
   "license": "MIT",
   "description": "Your reviewed knowledge, across AI conversations.",
   "author": {
     "name": "Girapphe"
   },
-  "privacyPolicyUrl": "https://www.memostem.com/privacy",
+  "privacyPolicyUrl": "https://www.memostem.com/en/privacy",
   "keywords": [
     "memostem",
     "mcp",
