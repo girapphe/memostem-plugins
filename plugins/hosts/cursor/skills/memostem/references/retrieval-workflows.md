@@ -8,9 +8,12 @@ request does not authorize saving a copy, changing a card, or enrolling in pract
 1. Discover the available tools and call `check_memostem_connection` with `{}`.
    Require `status: "connected"` and `knowledge:context:read` in
    `granted_scopes`. Read-only requests do not require
-   `knowledge:drafts:create` and must not create drafts. If the call produces
-   an authorization challenge, let the host start its OAuth connection flow
-   and retry the check after the person completes it. For `reconnect_pending`,
+   `knowledge:drafts:create` and must not create drafts. If the result is
+   `status: "guest"` (no account connected) or the call produces an
+   authorization challenge, say that reading saved knowledge needs an account
+   connection. After the person agrees, use `connect_memostem` or the host's
+   OAuth flow, then retry the check. Guest shelf cards are not searchable
+   approved knowledge. For `reconnect_pending`,
    follow the [Settings approval steps](connection-workflows.md#verify-the-plugin-connection).
    If a connected account lacks read permission, use the host's OAuth reconnect
    or reconsent flow. Never request write permission for a read-only task or

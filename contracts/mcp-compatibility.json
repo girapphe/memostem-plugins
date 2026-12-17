@@ -95,7 +95,7 @@
     "visibility": [
       "app"
     ],
-    "resource_uri": "ui://memostem/save-receipt-v2.html",
+    "resource_uri": "ui://memostem/knowledge-candidate-picker-v3.html",
     "mime_type": "text/html;profile=mcp-app",
     "token_source": "confirm_tool_result_meta",
     "actions": [
