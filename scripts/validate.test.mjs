@@ -27,6 +27,24 @@ test('current public package passes the complete validator', () => {
   assert.match(result.stdout, /public plugin boundary and manifests are valid/u);
 });
 
+test('all distributed retrieval guides preserve the bounded text and web browse fallback', async () => {
+  const paths = [
+    'plugins/memostem/skills/memostem/references/retrieval-workflows.md',
+    'plugins/hosts/codex/skills/memostem/references/retrieval-workflows.md',
+    'plugins/hosts/cursor/skills/memostem/references/retrieval-workflows.md',
+  ];
+  const guides = await Promise.all(paths.map((file) => readFile(path.join(root, file), 'utf8')));
+  assert.equal(new Set(guides).size, 1, 'all host packages must ship the same retrieval workflow');
+  for (const phrase of [
+    '`browse_memostem_cards` only if it appears in the connected server\'s live',
+    'call the app-only `search_card_browser`',
+    'same choice flow in chat',
+    'https://www.memostem.com/my-knowledge',
+    '`get_knowledge_context` for only the exact selected result',
+    'language. If they want to browse more',
+  ]) assert.ok(guides[0].includes(phrase), `retrieval workflow is missing: ${phrase}`);
+});
+
 test('Claude plugin rejects automatic and manifest-declared hooks', async (t) => {
   for (const kind of ['automatic', 'inline', 'custom path']) {
     await t.test(kind, async (subtest) => {
