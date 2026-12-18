@@ -262,7 +262,7 @@ assert.deepEqual(compatibilityContract, {
   mcp_save_receipt: {
     change_tool: 'change_memostem_saved_card',
     visibility: ['app'],
-    resource_uri: 'ui://memostem/save-receipt-v2.html',
+    resource_uri: 'ui://memostem/knowledge-candidate-picker-v3.html',
     mime_type: 'text/html;profile=mcp-app',
     token_source: 'confirm_tool_result_meta',
     actions: ['delete', 'restore'],
@@ -351,6 +351,8 @@ assert.deepEqual(compatibilityContract, {
 const appSelection = compatibilityContract.mcp_app_selection;
 const saveReceipt = compatibilityContract.mcp_save_receipt;
 assert.equal(appSelection.fallback_tool, compatibilityContract.mcp_apps.create_tool, 'picker fallback must be the pending creation tool');
+// The picker renders the save receipt, so the receipt action binds the picker resource.
+assert.equal(saveReceipt.resource_uri, compatibilityContract.mcp_apps.resource_uri, 'receipt action must bind the picker resource');
 for (const [toolName, fixturePath] of Object.entries(compatibilityContract.fixtures)) {
   assert.ok(compatibilityContract.required_tools.includes(toolName), `${toolName} fixture must name a required tool`);
   const fixtureMetadata = await lstat(path.join(root, fixturePath));

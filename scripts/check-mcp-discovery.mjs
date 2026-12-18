@@ -5,6 +5,9 @@ import { pathToFileURL } from 'node:url';
 const legacyPickerUri = 'ui://memostem/knowledge-candidate-picker.html';
 const pickerV2Uri = 'ui://memostem/knowledge-candidate-picker-v2.html';
 const legacyReceiptUri = 'ui://memostem/save-receipt.html';
+// Since the save receipt moved into the picker, the server lists only the
+// current picker. These cached-host URIs stay readable but are not listed.
+const cachedAppUris = [legacyPickerUri, pickerV2Uri, legacyReceiptUri, 'ui://memostem/save-receipt-v2.html'];
 
 function assertFields(schema, fields, label) {
   assert.deepEqual(Object.keys(schema?.properties ?? {}).sort(), [...fields].sort(), label);
@@ -71,11 +74,6 @@ export async function checkMcpDiscovery(contract, call, { authenticated = false 
   );
   assert.deepEqual(confirm.outputSchema.properties.status.enum, selection.result_statuses, 'picker confirmation statuses');
   assertResource(resources, { ...receipt, resource_uri: receiptUri });
-  if (versioned) {
-    assertResource(resources, { ...picker, resource_uri: legacyPickerUri });
-    assertResource(resources, { ...picker, resource_uri: pickerV2Uri });
-    assertResource(resources, { ...receipt, resource_uri: legacyReceiptUri });
-  }
 
   if (versioned || authenticated) {
     assertAppTool(change, receipt.visibility, receiptUri, 'receipt action');
@@ -92,6 +90,13 @@ export async function checkMcpDiscovery(contract, call, { authenticated = false 
     }, 'receipt output types');
   } else {
     assert.equal(change, undefined, 'legacy receipt action requires authenticated discovery');
+  }
+  if (versioned) {
+    for (const uri of cachedAppUris) {
+      const { contents = [] } = await call('resources/read', { uri });
+      assert.ok(contents.some((content) => content.uri === uri && content.mimeType === picker.mime_type),
+        `cached app URI ${uri} must stay readable as an MCP App`);
+    }
   }
   return versioned ? 'current' : 'legacy';
 }
@@ -118,14 +123,14 @@ export async function readDiscoveryResponse(response, method) {
 async function main() {
   const contract = JSON.parse(await readFile(new URL('../contracts/mcp-compatibility.json', import.meta.url), 'utf8'));
   const token = process.env.MEMOSTEM_MCP_DISCOVERY_TOKEN?.trim();
-  const call = (bearerToken) => async (method) => readDiscoveryResponse(await fetch(contract.endpoint, {
+  const call = (bearerToken) => async (method, params = {}) => readDiscoveryResponse(await fetch(contract.endpoint, {
     method: 'POST',
     headers: {
       accept: 'application/json, text/event-stream',
       'content-type': 'application/json',
       ...(bearerToken ? { authorization: `Bearer ${bearerToken}` } : {}),
     },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method }),
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
     redirect: 'error',
     signal: AbortSignal.timeout(15000),
   }), method);

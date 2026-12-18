@@ -124,7 +124,7 @@ these bindings in its additive `mcp_apps` section:
 | Contract field | Hosted behavior |
 | --- | --- |
 | `review_tool` | `review_knowledge_bundle_candidates` previews identified candidates without saving. |
-| `resource_uri` | The tool's `_meta.ui.resourceUri` points to `ui://memostem/knowledge-candidate-picker-v3.html`. The unversioned URI and `ui://memostem/knowledge-candidate-picker-v2.html` still resolve for hosts that cached them. |
+| `resource_uri` | The tool's `_meta.ui.resourceUri` points to `ui://memostem/knowledge-candidate-picker-v3.html`, the only picker listed in `resources/list`. The unversioned URI and `ui://memostem/knowledge-candidate-picker-v2.html` are not listed but still resolve through `resources/read` for hosts that cached them. |
 | `mime_type` | The resource is served as `text/html;profile=mcp-app`. |
 | `create_tool` | `create_knowledge_bundle_drafts` saves only the checked cards as pending drafts in Inbox. The button is **Add … selected to MemoStem** in the legacy picker or **Save … selected to Inbox** when the direct-save picker offers an Inbox save. |
 | `fallback` | `text_selection`: hosts without MCP Apps receive numbered candidates and use the same pending creation tools after explicit selection. |
@@ -135,8 +135,8 @@ cards and clicks **Add … selected to MemoStem**. The legacy picker calls
 `create_knowledge_bundle_drafts` and shows the pending Inbox result. The
 review issues no selection token. The hosted server advertises the same
 tools and resources in both modes for the same authorization. Confirmation
-and receipt actions make no changes while direct save is off, and the receipt
-view shows that it is unavailable.
+and receipt actions make no changes while direct save is off; the picker keeps
+its Inbox flow and offers no receipt Delete or restore actions.
 
 In the direct-save picker, each collapsed candidate shows up to two lines of
 summary. Open **Preview** to read the full summary and details.
@@ -175,10 +175,13 @@ request to 768 KiB. The picker ignores confirmation responses from an older
 review.
 
 The additive `mcp_save_receipt` section records the app-only
-`change_memostem_saved_card` tool and its
-`ui://memostem/save-receipt-v2.html` resource (`text/html;profile=mcp-app`).
-The earlier `ui://memostem/save-receipt.html` URI still resolves for cached hosts.
-When the owner clicks **Delete** or **Restore to My Knowledge**, the receipt
+`change_memostem_saved_card` tool. The picker also renders the save receipt, so
+the tool binds the same `ui://memostem/knowledge-candidate-picker-v3.html`
+resource (`text/html;profile=mcp-app`). The earlier
+`ui://memostem/save-receipt.html` and `ui://memostem/save-receipt-v2.html` URIs
+are no longer listed but still resolve through `resources/read` for cached hosts.
+When the owner clicks **Delete** or the restore button (**Restore to My
+Knowledge** in the direct-save receipt, **Add back** elsewhere), the receipt
 sends its signed `receipt_token`, `batch_id`, `item_id`, expected `version`,
 and `delete` or `restore` action. The token comes from the confirmation’s
 `_meta["memostem/save_receipt_token"]` and is bound to the owner, connection,

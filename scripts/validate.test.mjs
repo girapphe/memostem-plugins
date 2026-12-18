@@ -100,7 +100,7 @@ test('public validation rejects compatibility contract drift', async (t) => {
     ['missing confirm destinations', (contract) => { contract.mcp_app_selection.result_fields = contract.mcp_app_selection.result_fields.filter((field) => field !== 'destinations'); }],
     ['receipt tool visible to model', (contract) => { contract.mcp_save_receipt.visibility.push('model'); }],
     ['receipt tool listed for the model', (contract) => { contract.required_tools.push('change_memostem_saved_card'); }],
-    ['receipt resource drift', (contract) => { contract.mcp_save_receipt.resource_uri = contract.mcp_apps.resource_uri; }],
+    ['receipt resource drift', (contract) => { contract.mcp_save_receipt.resource_uri = 'ui://memostem/save-receipt-v2.html'; }],
     ['receipt required input drift', (contract) => { contract.mcp_save_receipt.input_fields.pop(); }],
     ['anonymous discovery scope drift', (contract) => { contract.anonymous_tools_scope = 'complete_inventory'; }],
     ['endpoint drift', (contract) => { contract.endpoint = 'https://example.com/api/mcp'; }],
@@ -189,6 +189,51 @@ test('versioned discovery requires app-only confirmation even with the legacy pi
     .map((uri) => ({ uri, mimeType: contract.mcp_apps.mime_type }));
   const call = async (method) => method === 'tools/list' ? { tools } : { resources };
   await assert.rejects(checkMcpDiscovery(contract, call), /picker confirmation visibility/u);
+});
+
+test('current discovery lists only the picker and reads every cached app URI', async () => {
+  const contract = JSON.parse(await readFile(path.join(root, 'contracts/mcp-compatibility.json'), 'utf8'));
+  const { mcp_apps: picker, mcp_app_selection: selection, mcp_save_receipt: receipt } = contract;
+  const pickerUi = (visibility) => ({ ui: { resourceUri: picker.resource_uri, visibility }, securitySchemes: [{ type: 'oauth2', scopes: ['knowledge:drafts:create'] }] });
+  const schema = (types, extra = {}) => ({ type: 'object', properties: Object.fromEntries(Object.entries(types).map(([name, type]) => [name, { type, ...extra[name] }])), required: Object.keys(types) });
+  const tools = [
+    ...contract.anonymous_tools.map((name) => ({ name })),
+    {
+      name: selection.confirm_tool,
+      _meta: pickerUi(['app']),
+      outputSchema: {
+        ...schema(Object.fromEntries(selection.result_fields.map((field) => [field, 'string'])), { status: { enum: selection.result_statuses } }),
+        required: selection.result_fields.filter((field) => field !== 'duplicate_count'),
+      },
+    },
+    {
+      name: receipt.change_tool,
+      _meta: pickerUi(['app']),
+      inputSchema: schema({ batch_id: 'string', item_id: 'string', version: 'integer', action: 'string', receipt_token: 'string' }, { action: { enum: receipt.actions } }),
+      outputSchema: schema({ id: 'string', title: 'string', version: 'integer', deleted: 'boolean' }),
+    },
+  ];
+  const resources = [{ uri: picker.resource_uri, mimeType: picker.mime_type }];
+  const unreadable = new Set();
+  const reads = [];
+  const call = async (method, params) => {
+    if (method === 'tools/list') return { tools };
+    if (method === 'resources/list') return { resources };
+    reads.push(params.uri);
+    return { contents: unreadable.has(params.uri) ? [] : [{ uri: params.uri, mimeType: picker.mime_type }] };
+  };
+  assert.equal(await checkMcpDiscovery(contract, call), 'current');
+  assert.deepEqual(reads.sort(), [
+    'ui://memostem/knowledge-candidate-picker-v2.html',
+    'ui://memostem/knowledge-candidate-picker.html',
+    'ui://memostem/save-receipt-v2.html',
+    'ui://memostem/save-receipt.html',
+  ]);
+  unreadable.add('ui://memostem/save-receipt-v2.html');
+  await assert.rejects(checkMcpDiscovery(contract, call), /cached app URI ui:\/\/memostem\/save-receipt-v2\.html must stay readable/u);
+  unreadable.clear();
+  tools.at(-1)._meta.ui.resourceUri = 'ui://memostem/save-receipt-v2.html';
+  await assert.rejects(checkMcpDiscovery(contract, call), /receipt action resource/u);
 });
 
 test('public validation rejects release version drift', async (t) => {
