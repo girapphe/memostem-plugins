@@ -230,7 +230,15 @@ MCP App from a tool invocation. The launch tool is titled **MemoStem**. The app
 offers **Expand** when the host supports fullscreen. Host support and
 authentication determine whether those surfaces appear. Text-only hosts
 receive a readable fallback. Verify each host with an authenticated account
-before claiming production availability.
+before claiming production availability. A plugin or extension being installed
+does not establish that its host renders MCP Apps. Codex, Cursor, Gemini CLI,
+and other MCP clients must use the documented text path whenever the app is
+not rendered; do not infer UI support from tool discovery. That path uses
+`search_knowledge` and `get_knowledge_context`, keeps the result set bounded,
+lets the person choose a numbered result, and opens only that exact card. The
+web [My Knowledge](https://www.memostem.com/my-knowledge) page is also
+available as a navigation fallback, but a link does not establish a signed-in
+session.
 
 ## Owner-scoped context and lifecycle filters
 
