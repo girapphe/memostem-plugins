@@ -1,0 +1,25 @@
+{
+  "name": "memostem",
+  "displayName": "MemoStem",
+  "version": "0.6.16",
+  "description": "Your reviewed knowledge, across AI conversations.",
+  "logo": "assets/logo-mark.png",
+  "author": {
+    "name": "Girapphe"
+  },
+  "homepage": "https://www.memostem.com/plugins",
+  "repository": "https://github.com/girapphe/memostem-plugins",
+  "license": "MIT",
+  "keywords": [
+    "memostem",
+    "mcp",
+    "knowledge-management",
+    "private-knowledge",
+    "proactive-capture"
+  ],
+  "suggestedPrompts": [
+    "Start MemoStem. Connect if needed, then show my topics or explain how to save knowledge.",
+    "Check my MemoStem connection, then save the general knowledge I selected as an atomic memo draft.",
+    "Notice one teachable idea, name it, and ask before creating a private pending draft."
+  ]
+}

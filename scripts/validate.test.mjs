@@ -7,6 +7,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { checkMcpDiscovery } from './check-mcp-discovery.mjs';
 import { assertPortalManifest, assertPortalStage, stagePortalPackage } from './lib/portal-package.mjs';
+import { findSkillDrift, skillCopies, syncSkillCopies } from './lib/skill-copies.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -28,11 +29,8 @@ test('current public package passes the complete validator', () => {
 });
 
 test('all distributed retrieval guides preserve the bounded text and web browse fallback', async () => {
-  const paths = [
-    'plugins/memostem/skills/memostem/references/retrieval-workflows.md',
-    'plugins/hosts/codex/skills/memostem/references/retrieval-workflows.md',
-    'plugins/hosts/cursor/skills/memostem/references/retrieval-workflows.md',
-  ];
+  const paths = ['plugins/memostem/skills', ...skillCopies]
+    .map((copy) => `${copy}/memostem/references/retrieval-workflows.md`);
   const guides = await Promise.all(paths.map((file) => readFile(path.join(root, file), 'utf8')));
   assert.equal(new Set(guides).size, 1, 'all host packages must ship the same retrieval workflow');
   for (const phrase of [
@@ -154,9 +152,9 @@ test('public validation rejects unconfirmed save instructions in the capture gui
   await writeFile(guidePath, `${guide}\nIf no picker result appears, tell the person to check the picker’s save result.\n`);
   // Keep the host skills copies in sync, as a real edit to the authoring
   // source would be mirrored there and guarded by the drift check.
-  for (const host of ['codex', 'cursor']) {
+  for (const copy of skillCopies) {
     await writeFile(
-      path.join(temporaryRoot, 'plugins/hosts', host, 'skills/memostem/references/capture-workflows.md'),
+      path.join(temporaryRoot, copy, 'memostem/references/capture-workflows.md'),
       `${guide}\nIf no picker result appears, tell the person to check the picker’s save result.\n`,
     );
   }
@@ -573,4 +571,101 @@ test('Claude marketplace entry keeps category, tags and homepage', async (t) => 
   await writeFile(target, JSON.stringify(manifest));
   const result = runValidation(temporaryRoot);
   assert.equal(result.status, 1);
+});
+
+test('every host skills copy is guarded against drift and can be resynced', async (t) => {
+  for (const copy of skillCopies) {
+    await t.test(copy, async (subtest) => {
+      const temporaryRoot = await copyRepository(subtest, 'skill-drift');
+      const file = path.join(temporaryRoot, copy, 'memostem', 'SKILL.md');
+      await writeFile(file, `${await readFile(file, 'utf8')}\nDrift.\n`);
+      const result = runValidation(temporaryRoot);
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /skills drift from plugins\/memostem\/skills/u);
+      assert.ok((await findSkillDrift(temporaryRoot)).some((problem) => problem.includes(copy)));
+      await syncSkillCopies(temporaryRoot);
+      assert.deepEqual(await findSkillDrift(temporaryRoot), []);
+      assert.equal(runValidation(temporaryRoot).status, 0);
+    });
+  }
+});
+
+test('Antigravity plugin rejects unknown fields, extra files and MCP drift', async (t) => {
+  const manifestPath = 'plugins/hosts/antigravity/.antigravity-plugin/plugin.json';
+  const cases = [
+    ['version', manifestPath, (m) => { m.version = '9.9.9'; }, /9\.9\.9/u],
+    ['unknown field', manifestPath, (m) => { m.skills = './other/'; }, /documented native fields/u],
+    ['hooks', manifestPath, (m) => { m.hooks = './hooks.json'; }, /documented native fields/u],
+    ['remote logo', manifestPath, (m) => { m.logo = 'https://example.test/logo.png'; }, /relative path inside the plugin/u],
+    ['prompt drift', manifestPath, (m) => { m.suggestedPrompts = ['Other']; }, /suggested prompts/u],
+    ['MCP headers', 'plugins/hosts/antigravity/mcp_config.json', (m) => { m.mcpServers.memostem.headers = { Authorization: 'Bearer x' }; }, /canonical remote MemoStem server/u],
+    ['MCP url', 'plugins/hosts/antigravity/mcp_config.json', (m) => { m.mcpServers.memostem.url = 'https://example.test/mcp'; }, /canonical remote MemoStem server/u],
+  ];
+  for (const [name, file, mutate, expected] of cases) {
+    await t.test(name, async (subtest) => {
+      const temporaryRoot = await copyRepository(subtest, 'antigravity-plugin');
+      const target = path.join(temporaryRoot, file);
+      const manifest = JSON.parse(await readFile(target, 'utf8'));
+      mutate(manifest);
+      await writeFile(target, JSON.stringify(manifest));
+      const result = runValidation(temporaryRoot);
+      assert.equal(result.status, 1, name);
+      assert.match(result.stderr, expected);
+    });
+  }
+  await t.test('extra root file', async (subtest) => {
+    const temporaryRoot = await copyRepository(subtest, 'antigravity-extra');
+    await writeFile(path.join(temporaryRoot, 'plugins/hosts/antigravity/AGENTS.md'), '# never loaded\n');
+    const result = runValidation(temporaryRoot);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Antigravity plugin folder may contain only/u);
+  });
+});
+
+test('CLI package stays dependency-free, publishable and aligned with the contract', async (t) => {
+  const cases = [
+    ['dependency', 'cli/package.json', (m) => { m.dependencies = { chalk: '^5.0.0' }; }, /must not declare dependencies/u],
+    ['postinstall', 'cli/package.json', (m) => { m.scripts.postinstall = 'node x.mjs'; }, /must not declare scripts\.postinstall/u],
+    ['version', 'cli/package.json', (m) => { m.version = '9.9.9'; }, /9\.9\.9/u],
+    ['bin', 'cli/package.json', (m) => { m.bin = { other: './bin/memostem.mjs' }; }, /bin/u],
+    ['private root', 'package.json', (m) => { delete m.private; }, /root package\.json must stay private/u],
+  ];
+  for (const [name, file, mutate, expected] of cases) {
+    await t.test(name, async (subtest) => {
+      const temporaryRoot = await copyRepository(subtest, 'cli-package');
+      const target = path.join(temporaryRoot, file);
+      const manifest = JSON.parse(await readFile(target, 'utf8'));
+      mutate(manifest);
+      await writeFile(target, JSON.stringify(manifest));
+      const result = runValidation(temporaryRoot);
+      assert.equal(result.status, 1, name);
+      assert.match(result.stderr, expected);
+    });
+  }
+  await t.test('third-party import', async (subtest) => {
+    const temporaryRoot = await copyRepository(subtest, 'cli-import');
+    const file = path.join(temporaryRoot, 'cli/src/hosts.mjs');
+    await writeFile(file, `import kleur from 'kleur';\n${await readFile(file, 'utf8')}`);
+    const result = runValidation(temporaryRoot);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /CLI must stay dependency-free/u);
+  });
+  await t.test('scope drift', async (subtest) => {
+    const temporaryRoot = await copyRepository(subtest, 'cli-scopes');
+    const file = path.join(temporaryRoot, 'cli/src/constants.mjs');
+    await writeFile(file, (await readFile(file, 'utf8')).replace("  'knowledge:drafts:status',\n", ''));
+    const result = runValidation(temporaryRoot);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /CLI Codex scopes must be the contract knowledge scopes/u);
+  });
+});
+
+test('docs must show the Codex login with every knowledge scope', async (t) => {
+  const temporaryRoot = await copyRepository(t, 'codex-scopes');
+  const readmePath = path.join(temporaryRoot, 'README.md');
+  await writeFile(readmePath, (await readFile(readmePath, 'utf8'))
+    .replaceAll('--scopes knowledge:drafts:create,knowledge:context:read,knowledge:drafts:status', '--scopes knowledge:drafts:create'));
+  const result = runValidation(temporaryRoot);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /README must document Codex OAuth with every knowledge scope/u);
 });

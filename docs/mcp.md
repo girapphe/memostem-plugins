@@ -353,10 +353,8 @@ Open grok.com/connectors → New Connector → Custom, enter the canonical MCP U
 and complete the required authentication. For Business/Enterprise, an admin
 must provision the connector before members can use it. Test in general chat,
 not Grok Build. Use `provider: "other"`; do not invent a `grok` enum value.
-Grok Bot and Cursor read the same plugin package: `.cursor-plugin/marketplace.json`
-at the repository root and `plugins/hosts/cursor/.cursor-plugin/plugin.json`,
-following the [cursor/plugins](https://github.com/cursor/plugins) layout and
-schemas.
+Grok Build, Grok Bot and Cursor read the same plugin package; see
+[Grok Build, Cursor, and Grok Bot](#grok-build-cursor-and-grok-bot).
 [Official custom connector guide](https://docs.x.ai/grok/connectors).
 
 ### Verify save and retrieve
@@ -379,22 +377,135 @@ schemas.
 
 ## Secondary coding channels
 
-### Cursor and Grok Bot
+`npx memostem install` (the [unified installer](../cli/README.md)) detects the
+hosts below and runs these same steps. It prints the plan first, `--dry-run`
+stops there, and it never asks for, reads or prints a token.
 
-The package ships Cursor-format manifests (`.cursor-plugin/`) that reuse the
-shared `skills/` folder and declare the same inline MCP server config as the
-other host manifests. Version and endpoint are validated against `server.json`
-by `npm run check`.
+### Grok Build, Cursor, and Grok Bot
+
+The package ships Cursor-format manifests (`.cursor-plugin/marketplace.json` at
+the repository root and `plugins/hosts/cursor/.cursor-plugin/plugin.json`,
+following the [cursor/plugins](https://github.com/cursor/plugins) layout and
+schemas) that reuse the shared skill and declare the same inline MCP server
+config as the other host manifests. Version and endpoint are validated against
+`server.json` by `npm run check`. A catalog entry in the official
+`xai-org/plugin-marketplace` is pending; it is not live yet.
+
+Until then, connect the MCP server directly. The one-click deep link carries
+`{"url":"https://mcp.memostem.com/mcp"}` as base64:
+
+```text
+cursor://anysphere.cursor-deeplink/mcp/install?name=memostem&config=eyJ1cmwiOiJodHRwczovL21jcC5tZW1vc3RlbS5jb20vbWNwIn0%3D
+```
+
+Or merge this entry into `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a
+project) without removing other servers:
+
+```json
+{
+  "mcpServers": {
+    "memostem": {
+      "url": "https://mcp.memostem.com/mcp"
+    }
+  }
+}
+```
+
+Sign in to `memostem` from the MCP settings when prompted. For the skill, copy
+`plugins/hosts/cursor/skills/memostem` to `~/.cursor/skills/memostem`.
+
+### Antigravity
+
+Antigravity installs the native plugin folder `plugins/hosts/antigravity`
+(`.antigravity-plugin/plugin.json`, `mcp_config.json`, the `memostem` skill and
+the logo):
+
+```bash
+agy plugin install https://github.com/girapphe/memostem-plugins/tree/main/plugins/hosts/antigravity
+```
+
+Its `mcp_config.json` declares the Streamable HTTP server with a bare URL, no
+headers and no token:
+
+```json
+{
+  "mcpServers": {
+    "memostem": {
+      "url": "https://mcp.memostem.com/mcp"
+    }
+  }
+}
+```
+
+After installing, open `/plugin`, expand **memostem** under Installed, and
+choose **Sign in** to complete MemoStem OAuth. Installing from the repository
+root URL converts the Gemini CLI extension instead (MCP server only, no skill).
+For an MCP-only connection, run `agy mcp add memostem https://mcp.memostem.com/mcp`
+(http URLs are detected automatically).
+
+### OpenCode
+
+Checked with OpenCode 2.4.6:
+
+```bash
+opencode mcp add memostem --url https://mcp.memostem.com/mcp --global
+opencode mcp auth memostem
+```
+
+`--global` writes `~/.config/opencode/opencode.json` (or
+`$XDG_CONFIG_HOME/opencode/opencode.json`); without it the command writes the
+current project's config. The entry is a remote server:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "memostem": {
+        "type": "remote",
+        "url": "https://mcp.memostem.com/mcp"
+      }
+    }
+  }
+}
+```
+
+`opencode mcp auth memostem` runs the OAuth sign-in. OpenCode loads skills from
+`~/.config/opencode/skills/<name>/SKILL.md`, so copy
+`plugins/memostem/skills/memostem` to `~/.config/opencode/skills/memostem`.
+
+### DeepSeek Harness (dsh)
+
+```bash
+dsh plugin --profile web add @girapphe/dsh-plugin-memostem
+```
+
+The plugin registers the MemoStem MCP server and the `memostem` skill in the
+`web` profile. dsh has no OAuth flow, so it authenticates with a personal
+MemoStem MCP token:
+
+1. Open [MemoStem Settings](https://www.memostem.com/settings) → AI connections →
+   Developer advanced settings, and create a token with only the scopes you
+   need (`knowledge:drafts:create`, `knowledge:context:read`,
+   `knowledge:drafts:status`).
+2. Store it yourself as the dsh credential `MEMOSTEM_MCP_TOKEN`, for example in
+   `~/.dsh/.credentials.yaml` with mode `600`.
+
+Never log, print, paste or commit the token. Revoke it in MemoStem if it is
+exposed. Until the credential exists, the server exposes no tools.
 
 ## Codex OAuth and the first capture
 
 After installing the plugin as described in the [README](../README.md), run:
 
 ```bash
-codex mcp login memostem --scopes knowledge:drafts:create
+codex mcp login memostem --scopes knowledge:drafts:create,knowledge:context:read,knowledge:drafts:status
 ```
 
-Complete sign-in and consent on the OAuth page. Keep credentials and tokens in
+The comma-separated scopes are the three `knowledge:*` grants in
+[`contracts/mcp-compatibility.json`](../contracts/mcp-compatibility.json):
+private draft creation, owner-scoped context reads, and draft batch status.
+An existing draft-only login is not widened automatically; run the command
+again to reconsent. Complete sign-in and consent on the OAuth page. Keep credentials and tokens in
 the client's authentication flow, never in plugin files or conversation text.
 Start a new Codex task after installation or an update so its tool inventory
 loads, then perform these steps through MemoStem MCP:

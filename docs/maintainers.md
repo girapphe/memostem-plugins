@@ -21,14 +21,42 @@ npm run check
 python3 /path/to/plugin-creator/scripts/validate_plugin.py plugins/memostem
 claude plugin validate .
 claude plugin validate plugins/memostem
+agy plugin validate plugins/hosts/antigravity --strict
+node cli/bin/memostem.mjs install --dry-run --host all
 ```
+
+`agy plugin validate plugins/hosts/antigravity --strict` must report 0 errors
+and 0 warnings. Validate that folder, not the repository root: the root is the
+Gemini CLI extension and is not an Antigravity plugin, so `agy plugin validate .`
+reports a missing `plugin.json`. A root Antigravity manifest was tried and
+rejected because agy warns that the root `AGENTS.md` and `GEMINI.md` are never
+loaded, and both must stay where they are for coding agents and Gemini CLI.
 
 `npm run check` is dependency-free and deterministic (no network). It validates
 both marketplaces, cross-platform metadata, one release version across every
 manifest, the Gemini extension and its `GEMINI.md`, the skill tree, MCP Registry
-metadata, the public/private boundary, symlinks, common secret patterns, and the
+metadata, the Antigravity plugin folder, the `cli/` installer package, the
+public/private boundary, symlinks, common secret patterns, and the
 versioned [`contracts/mcp-compatibility.json`](../contracts/mcp-compatibility.json)
-contract.
+contract. It also runs the installer's `node --test` suite in `cli/test/`.
+
+## Skills copies
+
+`plugins/memostem/skills` is the only authoring copy. Codex, Cursor,
+Antigravity and the `cli/` package each install one directory, so each carries a
+byte-identical copy: `plugins/hosts/codex/skills`, `plugins/hosts/cursor/skills`,
+`plugins/hosts/antigravity/skills` and `cli/skills`. After editing the skill,
+run `npm run skills:sync`. `npm run check`, `scripts/check-versions.mjs` and
+`npm run version:set` all fail while a copy drifts.
+
+## Unified installer (`cli/`)
+
+`cli/` is the `memostem` npm package behind `npx memostem install`
+(girapphe/memostem#724). It is the only publishable package in this repository;
+the root `package.json` stays `private`. It must stay dependency-free with no
+install scripts, and `npm run check` verifies its endpoint, Codex scopes and
+version against the manifests and contract. Publishing to npm is a separate,
+manual maintainer step (`npm publish` from `cli/`).
 
 ## Scheduled health checks
 
@@ -42,8 +70,9 @@ These need the network, so they are not part of pull request CI.
 
 - Bump the release version everywhere with `npm run version:set -- <x.y.z>`.
   `npm run check` fails if any manifest disagrees (`server.json`, `package.json`,
-  `gemini-extension.json`, the Claude marketplace and plugin manifests, and the
-  Codex and Cursor plugin manifests). `docs/demos` is excluded.
+  `gemini-extension.json`, the Claude marketplace and plugin manifests, the
+  Codex, Cursor and Antigravity plugin manifests, and `cli/package.json`).
+  `docs/demos` is excluded.
 - Remote server metadata is published from `server.json` to the official MCP
   Registry when a GitHub Release is published. The workflow refuses a release
   whose tag is not `v<version>` for **every** manifest. Manual runs are limited
@@ -61,8 +90,9 @@ These need the network, so they are not part of pull request CI.
 The Claude directory blocks images or fonts it cannot check, and Claude Code
 does not read a plugin `icon`. `plugins/memostem` (the folder the Claude
 marketplace installs) therefore ships no images or fonts; `npm run check`
-fails if one is added. The Codex and Cursor host packages live outside it
-under `plugins/hosts/` with byte-identical skills copies. The logo lives at
+fails if one is added. The Codex, Cursor and Antigravity host packages live
+outside it under `plugins/hosts/` with byte-identical skills copies; the
+Antigravity package carries its own copy of the logo for the plugin card. The logo lives at
 the repository root in `assets/` for the OpenAI portal ZIP.
 
 The directory listing icon is not read from the repository after the first

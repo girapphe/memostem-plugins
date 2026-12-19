@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import { assertPortalStage, stagePortalPackage } from './lib/portal-package.mjs';
 import { secretPatterns } from './lib/secret-patterns.mjs';
+import { findSkillDrift, skillCopies } from './lib/skill-copies.mjs';
 import { findVersionMismatches, readManifestVersions } from './lib/versions.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -211,6 +212,88 @@ assert.equal(Object.hasOwn(cursorMarketplace.plugins[0], 'hooks'), false);
 assert.equal(packageManifest.description, codexManifest.description);
 assert.equal(registryManifest.description, codexManifest.description);
 
+// Antigravity reads a native plugin directory (`agy plugin validate
+// plugins/hosts/antigravity --strict`; install with `agy plugin install` and the
+// GitHub tree URL of that folder). The loader takes skills only from skills/
+// and MCP servers only from mcp_config.json at the plugin root, and silently
+// drops unknown manifest fields, so the folder and manifest are allowlisted.
+const antigravityRoot = path.join(root, 'plugins/hosts/antigravity');
+const antigravityManifest = await readJson('plugins/hosts/antigravity/.antigravity-plugin/plugin.json');
+assert.deepEqual(
+  (await readdir(antigravityRoot)).filter((entry) => entry !== '.DS_Store').sort(),
+  ['.antigravity-plugin', 'assets', 'mcp_config.json', 'skills'],
+  'Antigravity plugin folder may contain only its manifest, logo, MCP config and skills',
+);
+assert.deepEqual((await readdir(path.join(antigravityRoot, '.antigravity-plugin'))).filter((entry) => entry !== '.DS_Store'), ['plugin.json']);
+assert.deepEqual(
+  Object.keys(antigravityManifest),
+  ['name', 'displayName', 'version', 'description', 'logo', 'author', 'homepage', 'repository', 'license', 'keywords', 'suggestedPrompts'],
+  'Antigravity manifest may declare only the documented native fields, in canonical order',
+);
+for (const field of ['name', 'description', 'keywords']) {
+  assert.deepEqual(antigravityManifest[field], codexManifest[field], `Antigravity manifest drift: ${field}`);
+}
+assert.equal(antigravityManifest.version, releaseVersion, 'Antigravity manifest version must match the release version');
+assert.equal(antigravityManifest.displayName, 'MemoStem');
+assert.deepEqual(antigravityManifest.author, { name: codexManifest.author.name }, 'Antigravity author carries only the name');
+assert.equal(antigravityManifest.license, 'MIT');
+assert.equal(antigravityManifest.homepage, 'https://www.memostem.com/plugins');
+assert.equal(antigravityManifest.repository, registryManifest.repository.url);
+assert.deepEqual(antigravityManifest.suggestedPrompts, codexManifest.interface.defaultPrompt, 'Antigravity suggested prompts must match the Codex default prompts');
+assert.ok(antigravityManifest.suggestedPrompts.length <= 3, 'Antigravity shows at most 3 suggested prompts');
+assert.equal(antigravityManifest.logo, 'assets/logo-mark.png', 'Antigravity logo must be a relative path inside the plugin');
+assert.deepEqual(
+  (await readdir(path.join(antigravityRoot, 'assets'))).filter((entry) => entry !== '.DS_Store'),
+  ['logo-mark.png'],
+  'Antigravity assets may contain only the logo',
+);
+assert.deepEqual(
+  await readFile(path.join(antigravityRoot, antigravityManifest.logo)),
+  await readFile(path.join(root, 'assets/logo-mark.png')),
+  'Antigravity logo must be byte-identical to assets/logo-mark.png',
+);
+// Antigravity Streamable HTTP servers take a bare url; no headers or tokens.
+assert.deepEqual(
+  JSON.parse(await readFile(path.join(antigravityRoot, 'mcp_config.json'), 'utf8')),
+  { mcpServers: { memostem: { url: inlineMcpServers.memostem.url } } },
+  'Antigravity mcp_config.json must declare only the canonical remote MemoStem server',
+);
+
+// Unified installer (`npx memostem install`). It is the one publishable npm
+// package here; the repository root stays private. It must stay
+// dependency-free and agree with the manifests on endpoint, scopes and version.
+const cliManifest = await readJson('cli/package.json');
+assert.equal(packageManifest.private, true, 'root package.json must stay private');
+assert.equal(cliManifest.name, 'memostem');
+assert.equal(cliManifest.version, releaseVersion, 'CLI package version must match the release version');
+assert.equal(Object.hasOwn(cliManifest, 'private'), false, 'the CLI package is publishable');
+assert.equal(cliManifest.type, 'module');
+assert.equal(cliManifest.license, 'MIT');
+assert.deepEqual(cliManifest.bin, { memostem: './bin/memostem.mjs' });
+assert.deepEqual(cliManifest.engines, { node: '>=22' });
+assert.deepEqual(cliManifest.files, ['bin/', 'src/', 'skills/', 'README.md', 'LICENSE']);
+for (const field of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies', 'bundleDependencies', 'scripts.prepare', 'scripts.preinstall', 'scripts.install', 'scripts.postinstall']) {
+  const [key, child] = field.split('.');
+  const present = child ? Object.hasOwn(cliManifest[key] ?? {}, child) : Object.hasOwn(cliManifest, key);
+  assert.equal(present, false, `CLI package must not declare ${field}`);
+}
+assert.match(await readFile(path.join(root, 'cli/bin/memostem.mjs'), 'utf8'), /^#!\/usr\/bin\/env node\n/u, 'CLI bin needs a node shebang');
+assert.deepEqual(await readFile(path.join(root, 'cli/LICENSE')), await readFile(path.join(root, 'LICENSE')), 'cli/LICENSE must match LICENSE');
+const cliConstants = await import(new URL('../cli/src/constants.mjs', import.meta.url));
+assert.equal(cliConstants.MCP_URL, inlineMcpServers.memostem.url, 'CLI endpoint must match the manifests');
+assert.equal(cliConstants.REPO_URL, registryManifest.repository.url, 'CLI repository must match server.json');
+assert.deepEqual(
+  cliConstants.CODEX_SCOPES,
+  compatibilityContract.oauth_scopes.filter((scope) => scope !== 'openid'),
+  'CLI Codex scopes must be the contract knowledge scopes',
+);
+for (const file of (await walk(path.join(root, 'cli'))).filter((name) => /\.m?js$/u.test(name))) {
+  const source = await readFile(file, 'utf8');
+  for (const [, specifier] of source.matchAll(/\bfrom\s+['"]([^'"]+)['"]/gu)) {
+    assert.ok(specifier.startsWith('node:') || specifier.startsWith('.'), `CLI must stay dependency-free: ${path.relative(root, file)} imports ${specifier}`);
+  }
+}
+
 assert.deepEqual(compatibilityContract, {
   schema_version: 2,
   authentication: 'mixed_lazy',
@@ -385,8 +468,9 @@ assert.equal('packages' in registryManifest, false);
 const readme = await readFile(path.join(root, 'README.md'), 'utf8');
 const proactiveSkillSource = await readFile(path.join(skillsRoot, 'memostem', 'SKILL.md'), 'utf8');
 const connectionGuide = await readFile(path.join(root, 'docs', 'mcp.md'), 'utf8');
+const codexLogin = `codex mcp login memostem --scopes ${compatibilityContract.oauth_scopes.filter((scope) => scope !== 'openid').join(',')}`;
 for (const [label, source] of [['README', readme], ['connection guide', connectionGuide]]) {
-  assert.ok(source.includes('codex mcp login memostem --scopes knowledge:drafts:create'), `${label} must document Codex OAuth`);
+  assert.ok(source.includes(codexLogin), `${label} must document Codex OAuth with every knowledge scope: ${codexLogin}`);
   assert.ok(source.includes('check_memostem_connection'), `${label} must document the live connection check`);
 }
 for (const toolName of compatibilityContract.required_tools) {
@@ -596,24 +680,15 @@ for (const file of trackedCandidates) {
   }
 }
 
-// The Codex and Cursor host packages carry byte-identical skills copies next
-// to their manifests, because their installers copy the whole source
-// directory and cannot resolve the authoring skills across directories. This
-// runs after the secret scan above so a leaked file still fails as a secret.
-for (const host of ['codex', 'cursor']) {
-  const hostSkillsRoot = path.join(root, 'plugins', 'hosts', host, 'skills');
-  assert.deepEqual((await readdir(hostSkillsRoot)).sort(), expectedSkills, `${host} host package may contain only memostem`);
-  const sourceFiles = (await walk(skillsRoot)).map((file) => path.relative(skillsRoot, file)).sort();
-  const hostFiles = (await walk(hostSkillsRoot)).map((file) => path.relative(hostSkillsRoot, file)).sort();
-  assert.deepEqual(hostFiles, sourceFiles, `${host} skills inventory must match the authoring source`);
-  for (const file of sourceFiles) {
-    assert.deepEqual(
-      await readFile(path.join(hostSkillsRoot, file)),
-      await readFile(path.join(skillsRoot, file)),
-      `${host} skills drift: ${file}`,
-    );
-  }
+// Every host package carries a byte-identical skills copy next to its
+// manifest, because its installer copies one directory and cannot resolve the
+// authoring skills across directories. This runs after the secret scan above
+// so a leaked file still fails as a secret.
+for (const copy of skillCopies) {
+  assert.deepEqual((await readdir(path.join(root, copy))).filter((entry) => entry !== '.DS_Store').sort(), expectedSkills, `${copy} may contain only memostem`);
 }
+const skillDrift = await findSkillDrift(root);
+assert.deepEqual(skillDrift, [], `skills drift from plugins/memostem/skills (run npm run skills:sync):\n${skillDrift.join('\n')}`);
 
 // The OpenAI portal ZIP is staged from plugins/memostem only. Build it in a
 // temporary directory and assert its exact shape, so a hook, App reference or
