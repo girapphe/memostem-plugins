@@ -1,0 +1,40 @@
+{
+  "name": "memostem",
+  "version": "0.6.16",
+  "description": "Install MemoStem into the AI coding hosts on this machine.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "memostem": "./bin/memostem.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "skills/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/girapphe/memostem-plugins.git",
+    "directory": "cli"
+  },
+  "homepage": "https://github.com/girapphe/memostem-plugins/tree/main/cli",
+  "keywords": [
+    "memostem",
+    "mcp",
+    "installer",
+    "claude-code",
+    "codex",
+    "antigravity",
+    "gemini-cli",
+    "cursor",
+    "opencode"
+  ]
+}

@@ -34,14 +34,17 @@ authoring copy in that private repository.
 
 | Host | Install |
 | --- | --- |
+| Any coding host on this machine | `npx memostem install --dry-run` previews, `npx memostem install` applies (npm release pending; see [Unified installer](#unified-installer)). |
 | ChatGPT | Open the [MemoStem listing in the ChatGPT app directory](https://chatgpt.com/plugins/plugin_asdk_app_6ab2c7ad97a48191a10f7d75a95de2ab?q=memostem) and connect. |
 | Claude (web, desktop, mobile) | Add the endpoint below as a custom connector and complete MemoStem OAuth. |
 | Claude Code | `claude plugin marketplace add girapphe/memostem-plugins`<br>`claude plugin install memostem@memostem` |
-| Codex | `codex plugin marketplace add girapphe/memostem-plugins --ref main`<br>`codex plugin add memostem@memostem`<br>`codex mcp login memostem --scopes knowledge:drafts:create` |
+| Codex | `codex plugin marketplace add girapphe/memostem-plugins --ref main`<br>`codex plugin add memostem@memostem`<br>`codex mcp login memostem --scopes knowledge:drafts:create,knowledge:context:read,knowledge:drafts:status` |
+| Antigravity | `agy plugin install https://github.com/girapphe/memostem-plugins/tree/main/plugins/hosts/antigravity`<br>MCP only: `agy mcp add memostem https://mcp.memostem.com/mcp` |
 | Gemini CLI extension | `gemini extensions install https://github.com/girapphe/memostem-plugins` |
+| Grok Build / Cursor | Open the one-click deep link or add the `~/.cursor/mcp.json` entry in [Grok Build, Cursor, and Grok Bot](#grok-build-cursor-and-grok-bot) |
+| OpenCode | `opencode mcp add memostem --url https://mcp.memostem.com/mcp --global`<br>`opencode mcp auth memostem` |
+| DeepSeek Harness (`dsh`) | `dsh plugin --profile web add @girapphe/dsh-plugin-memostem`, then a MemoStem token from [Settings](https://www.memostem.com/settings) |
 | Any other MCP-capable host | Add the endpoint below as a custom remote connector. |
-
-The Cursor-format plugin manifests are also in this repository.
 
 The production Streamable HTTP MCP endpoint for any MCP-capable host is
 `https://mcp.memostem.com/mcp`. Maintainers: see
@@ -183,13 +186,50 @@ Gemini has two separate paths. They share the MCP endpoint but nothing else.
   It connects the same endpoint and loads [`GEMINI.md`](GEMINI.md) with the
   consent and destination rules. It is not the Gemini web integration.
 
-### Cursor and Grok Bot
+### Grok Build, Cursor, and Grok Bot
 
-The repository includes a Cursor-format plugin (`.cursor-plugin/marketplace.json`
-and `plugins/hosts/cursor/.cursor-plugin/plugin.json`) that reuses the same
-`memostem` skill and MCP endpoint; see the
-[guide](docs/mcp.md#cursor-and-grok-bot). Grok's general-chat custom connector
-is described in the [Grok guide](docs/mcp.md#grok).
+These hosts read the Cursor plugin format in `.cursor-plugin/marketplace.json`
+and `plugins/hosts/cursor/`. Until MemoStem is listed (the official
+`xai-org/plugin-marketplace` entry is pending), add the MCP server with the
+one-click deep link or a `mcpServers.memostem` entry in `~/.cursor/mcp.json`,
+then copy `plugins/hosts/cursor/skills/memostem` to `~/.cursor/skills/memostem`.
+The link and the JSON are in the
+[guide](docs/mcp.md#grok-build-cursor-and-grok-bot). Grok's general-chat
+connector is a separate path: see the [Grok guide](docs/mcp.md#grok).
+
+### Antigravity
+
+```bash
+agy plugin install https://github.com/girapphe/memostem-plugins/tree/main/plugins/hosts/antigravity
+```
+
+This installs the native plugin (skill and MCP server). Then open `/plugin`,
+expand **memostem**, and choose **Sign in**. The repository root URL installs
+the Gemini CLI extension conversion instead (MCP server only, no skill). For
+MCP only, run `agy mcp add memostem https://mcp.memostem.com/mcp`. Details:
+[Antigravity guide](docs/mcp.md#antigravity).
+
+### OpenCode
+
+```bash
+opencode mcp add memostem --url https://mcp.memostem.com/mcp --global
+opencode mcp auth memostem
+```
+
+Copy `plugins/memostem/skills/memostem` to `~/.config/opencode/skills/memostem`
+for the skill. Details: [OpenCode guide](docs/mcp.md#opencode).
+
+### DeepSeek Harness (dsh)
+
+```bash
+dsh plugin --profile web add @girapphe/dsh-plugin-memostem
+```
+
+dsh has no OAuth flow. Create a MemoStem MCP token at
+[MemoStem Settings](https://www.memostem.com/settings) → AI connections →
+Developer advanced settings, and store it yourself as the dsh credential
+`MEMOSTEM_MCP_TOKEN`. Never paste the token into a chat, a shell history, or
+an issue. Details: [dsh guide](docs/mcp.md#deepseek-harness-dsh).
 
 A custom MCP connection exposes server tools and instructions; it does not
 install this repository's SKILL.md. Plugin loading and proactive suggestions
@@ -226,6 +266,28 @@ candidate, consent and draft flow to recent conversation context actually
 provided by the host. If that context is unavailable, it reports the limitation
 instead of fabricating a candidate. It never transfers the source transcript.
 
+## Unified installer
+
+The `memostem` npm package (source in [`cli/`](cli/README.md), Node 22 or
+later, no dependencies) installs MemoStem into every supported host it finds on
+this machine:
+
+```bash
+npx memostem status                           # which hosts are installed
+npx memostem install --dry-run                # print the plan; run and write nothing
+npx memostem install                          # print the plan, confirm, apply
+npx memostem install --host codex,grok --yes  # selected hosts, no prompt
+```
+
+Hosts: `claude`, `codex`, `antigravity`, `gemini`, `cursor` (aliases `grok`,
+`grok-build`, `grok-bot`), `opencode`, `dsh`, or `all`. The installer runs the
+same commands this page documents, merges `~/.cursor/mcp.json` without touching
+other entries, and never asks for, reads, stores or prints a token: sign-in
+happens inside each host.
+
+The npm release is pending. Until it is published, run the same CLI from a
+checkout of this repository with `node cli/bin/memostem.mjs install --dry-run`.
+
 ## Install from this repository: Codex and Claude Code
 
 ### Codex
@@ -234,8 +296,12 @@ instead of fabricating a candidate. It never transfers the source transcript.
 codex plugin marketplace add girapphe/memostem-plugins --ref main
 codex plugin add memostem@memostem
 codex plugin list
-codex mcp login memostem --scopes knowledge:drafts:create
+codex mcp login memostem --scopes knowledge:drafts:create,knowledge:context:read,knowledge:drafts:status
 ```
+
+The scopes cover saving drafts, reading your approved knowledge, and checking
+submitted draft batches. Existing grants are not widened automatically; log in
+again with this command to reconsent.
 
 Complete sign-in and consent in the OAuth page, then start a new Codex task so
 the installed snapshot loads. In that task, ask:

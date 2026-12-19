@@ -11,6 +11,8 @@ export const versionSources = [
   ['plugins/memostem/.claude-plugin/plugin.json', (m) => m.version],
   ['plugins/hosts/codex/.codex-plugin/plugin.json', (m) => m.version?.replace(/\+codex\.[a-z0-9-]+$/u, '')],
   ['plugins/hosts/cursor/.cursor-plugin/plugin.json', (m) => m.version],
+  ['plugins/hosts/antigravity/.antigravity-plugin/plugin.json', (m) => m.version],
+  ['cli/package.json', (m) => m.version],
 ];
 
 // Returns [{ file, version }] for every manifest. docs/demos is intentionally
