@@ -9,8 +9,10 @@ export const skillSource = path.resolve(path.dirname(fileURLToPath(import.meta.u
 // scan never sees a literal token in this file.
 export const fakeSecret = ['memostem', 'mcp', 'Zx9'.repeat(8)].join('_');
 
-export async function makeSandbox() {
+// Temporary home and PATH directories, removed when the test `t` ends.
+export async function makeSandbox(t) {
   const root = await fsPromises.mkdtemp(path.join(os.tmpdir(), 'memostem-cli-test-'));
+  t.after(() => fsPromises.rm(root, { recursive: true, force: true }));
   const home = path.join(root, 'home');
   const bin = path.join(root, 'bin');
   await fsPromises.mkdir(home, { recursive: true });
@@ -24,7 +26,6 @@ export async function makeSandbox() {
       await fsPromises.writeFile(file, '#!/bin/sh\nexit 0\n', { mode: 0o755 });
       return file;
     },
-    cleanup: () => fsPromises.rm(root, { recursive: true, force: true }),
   };
 }
 

@@ -188,51 +188,26 @@ Gemini has two separate paths. They share the MCP endpoint but nothing else.
 
 ### Grok Build, Cursor, and Grok Bot
 
-Grok Build, Cursor and Grok Bot read the Cursor plugin format. The repository
-includes a Cursor-format plugin (`.cursor-plugin/marketplace.json` and
-`plugins/hosts/cursor/.cursor-plugin/plugin.json`) that reuses the same
-`memostem` skill and MCP endpoint. Until it is listed in a marketplace, add the
-MCP server directly. Open this one-click deep link (paste it into a browser
-address bar on the machine where Cursor is installed):
-
-```text
-cursor://anysphere.cursor-deeplink/mcp/install?name=memostem&config=eyJ1cmwiOiJodHRwczovL21jcC5tZW1vc3RlbS5jb20vbWNwIn0%3D
-```
-
-Or add this entry to `~/.cursor/mcp.json` and keep your other servers:
-
-```json
-{
-  "mcpServers": {
-    "memostem": {
-      "url": "https://mcp.memostem.com/mcp"
-    }
-  }
-}
-```
-
-Then sign in to `memostem` from the MCP settings. A catalog entry in the
-official `xai-org/plugin-marketplace` is pending; until it is live, copy
-`plugins/hosts/cursor/skills/memostem` to `~/.cursor/skills/memostem` for the
-skill. See the [guide](docs/mcp.md#grok-build-cursor-and-grok-bot). Grok's
-general-chat custom connector is described in the
-[Grok guide](docs/mcp.md#grok).
+These hosts read the Cursor plugin format in `.cursor-plugin/marketplace.json`
+and `plugins/hosts/cursor/`. Until MemoStem is listed (the official
+`xai-org/plugin-marketplace` entry is pending), add the MCP server with the
+one-click deep link or a `mcpServers.memostem` entry in `~/.cursor/mcp.json`,
+then copy `plugins/hosts/cursor/skills/memostem` to `~/.cursor/skills/memostem`.
+The link and the JSON are in the
+[guide](docs/mcp.md#grok-build-cursor-and-grok-bot). Grok's general-chat
+connector is a separate path: see the [Grok guide](docs/mcp.md#grok).
 
 ### Antigravity
-
-Antigravity installs the native plugin in `plugins/hosts/antigravity` (the
-`memostem` skill plus the remote MCP server):
 
 ```bash
 agy plugin install https://github.com/girapphe/memostem-plugins/tree/main/plugins/hosts/antigravity
 ```
 
-Then open `/plugin`, expand **memostem** under Installed, and choose **Sign in**.
-`agy plugin install https://github.com/girapphe/memostem-plugins` (the
-repository root) installs the Gemini CLI extension conversion instead, which
-carries the MCP server but not the skill. To add only the MCP server, run
-`agy mcp add memostem https://mcp.memostem.com/mcp`; its `mcp_config.json`
-entry is `{"mcpServers": {"memostem": {"url": "https://mcp.memostem.com/mcp"}}}`.
+This installs the native plugin (skill and MCP server). Then open `/plugin`,
+expand **memostem**, and choose **Sign in**. The repository root URL installs
+the Gemini CLI extension conversion instead (MCP server only, no skill). For
+MCP only, run `agy mcp add memostem https://mcp.memostem.com/mcp`. Details:
+[Antigravity guide](docs/mcp.md#antigravity).
 
 ### OpenCode
 
@@ -241,25 +216,8 @@ opencode mcp add memostem --url https://mcp.memostem.com/mcp --global
 opencode mcp auth memostem
 ```
 
-The first command writes a remote server to `~/.config/opencode/opencode.json`
-(omit `--global` for the current project's config):
-
-```json
-{
-  "mcp": {
-    "servers": {
-      "memostem": {
-        "type": "remote",
-        "url": "https://mcp.memostem.com/mcp"
-      }
-    }
-  }
-}
-```
-
-For the skill, copy `plugins/memostem/skills/memostem` to
-`~/.config/opencode/skills/memostem`. `npx memostem install --host opencode`
-does both steps.
+Copy `plugins/memostem/skills/memostem` to `~/.config/opencode/skills/memostem`
+for the skill. Details: [OpenCode guide](docs/mcp.md#opencode).
 
 ### DeepSeek Harness (dsh)
 
@@ -267,11 +225,11 @@ does both steps.
 dsh plugin --profile web add @girapphe/dsh-plugin-memostem
 ```
 
-dsh has no OAuth flow, so the plugin authenticates with a personal MemoStem MCP
-token. Create one at [MemoStem Settings](https://www.memostem.com/settings) →
-AI connections → Developer advanced settings, and store it yourself as the dsh
-credential `MEMOSTEM_MCP_TOKEN` (for example in `~/.dsh/.credentials.yaml`, mode
-`600`). Never paste the token into a chat, a shell history, or an issue.
+dsh has no OAuth flow. Create a MemoStem MCP token at
+[MemoStem Settings](https://www.memostem.com/settings) → AI connections →
+Developer advanced settings, and store it yourself as the dsh credential
+`MEMOSTEM_MCP_TOKEN`. Never paste the token into a chat, a shell history, or
+an issue. Details: [dsh guide](docs/mcp.md#deepseek-harness-dsh).
 
 A custom MCP connection exposes server tools and instructions; it does not
 install this repository's SKILL.md. Plugin loading and proactive suggestions

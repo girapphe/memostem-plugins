@@ -272,10 +272,11 @@ assert.equal(cliManifest.license, 'MIT');
 assert.deepEqual(cliManifest.bin, { memostem: './bin/memostem.mjs' });
 assert.deepEqual(cliManifest.engines, { node: '>=22' });
 assert.deepEqual(cliManifest.files, ['bin/', 'src/', 'skills/', 'README.md', 'LICENSE']);
-for (const field of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies', 'bundleDependencies', 'scripts.prepare', 'scripts.preinstall', 'scripts.install', 'scripts.postinstall']) {
-  const [key, child] = field.split('.');
-  const present = child ? Object.hasOwn(cliManifest[key] ?? {}, child) : Object.hasOwn(cliManifest, key);
-  assert.equal(present, false, `CLI package must not declare ${field}`);
+for (const field of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies', 'bundleDependencies']) {
+  assert.equal(Object.hasOwn(cliManifest, field), false, `CLI package must not declare ${field}`);
+}
+for (const hook of ['prepare', 'preinstall', 'install', 'postinstall']) {
+  assert.equal(Object.hasOwn(cliManifest.scripts ?? {}, hook), false, `CLI package must not declare scripts.${hook}`);
 }
 assert.match(await readFile(path.join(root, 'cli/bin/memostem.mjs'), 'utf8'), /^#!\/usr\/bin\/env node\n/u, 'CLI bin needs a node shebang');
 assert.deepEqual(await readFile(path.join(root, 'cli/LICENSE')), await readFile(path.join(root, 'LICENSE')), 'cli/LICENSE must match LICENSE');

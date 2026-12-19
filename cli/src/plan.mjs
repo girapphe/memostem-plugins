@@ -18,11 +18,11 @@ import { opencodeHasServer, planMcpServersMerge, readTextIfExists, skillTargetSt
 const run = (command, args, extra = {}) => ({ kind: 'run', command, args, ...extra });
 const note = (text) => ({ kind: 'note', text });
 
-export function cursorConfigPath(ctx) {
+function cursorConfigPath(ctx) {
   return ctx.path.join(ctx.homedir, '.cursor', 'mcp.json');
 }
 
-export function opencodeConfigDir(ctx) {
+function opencodeConfigDir(ctx) {
   return ctx.path.join(ctx.env.XDG_CONFIG_HOME || ctx.path.join(ctx.homedir, '.config'), 'opencode');
 }
 
@@ -109,8 +109,9 @@ export async function buildPlan(hostIds, ctx) {
   return plan;
 }
 
+// Every argument is a fixed constant without shell metacharacters.
 export function formatCommand(command, args) {
-  return [command, ...args].map((part) => (/^[\w@%+=:,./-]+$/u.test(part) ? part : `'${part.replaceAll("'", "'\\''")}'`)).join(' ');
+  return [command, ...args].join(' ');
 }
 
 const mergeDescriptions = {
@@ -133,7 +134,6 @@ export function describeStep(step) {
     case 'merge-mcp-json': return `* ${mergeDescriptions[step.preview.status](step.file, step.preview)}`;
     case 'install-skill': return `* ${skillDescriptions[step.preview](step.dest)}`;
     case 'note': return `- ${step.text}`;
-    default: throw new Error(`unknown step kind ${step.kind}`);
   }
 }
 

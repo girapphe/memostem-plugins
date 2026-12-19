@@ -44,56 +44,44 @@ test('invalid documents are refused instead of being rewritten', () => {
   }
 });
 
-test('atomic writes create parent folders, keep the file mode, and leave no temp file', async () => {
-  const sandbox = await makeSandbox();
-  try {
-    const ctx = makeContext(sandbox);
-    const file = path.join(sandbox.home, 'nested', 'dir', 'mcp.json');
-    await writeJsonAtomic(file, { a: 1 }, ctx);
-    assert.equal(await readFile(file, 'utf8'), '{\n  "a": 1\n}\n');
-    assert.equal((await stat(file)).mode & 0o777, 0o600);
-    await chmod(file, 0o640);
-    await writeJsonAtomic(file, { b: 2 }, ctx);
-    assert.equal((await stat(file)).mode & 0o777, 0o640);
-    assert.deepEqual(await readdir(path.dirname(file)), ['mcp.json']);
-  } finally {
-    await sandbox.cleanup();
-  }
+test('atomic writes create parent folders, keep the file mode, and leave no temp file', async (t) => {
+  const sandbox = await makeSandbox(t);
+  const ctx = makeContext(sandbox);
+  const file = path.join(sandbox.home, 'nested', 'dir', 'mcp.json');
+  await writeJsonAtomic(file, { a: 1 }, ctx);
+  assert.equal(await readFile(file, 'utf8'), '{\n  "a": 1\n}\n');
+  assert.equal((await stat(file)).mode & 0o777, 0o600);
+  await chmod(file, 0o640);
+  await writeJsonAtomic(file, { b: 2 }, ctx);
+  assert.equal((await stat(file)).mode & 0o777, 0o640);
+  assert.deepEqual(await readdir(path.dirname(file)), ['mcp.json']);
 });
 
-test('a symlinked config is updated at its target and the link is kept', async () => {
-  const sandbox = await makeSandbox();
-  try {
-    const ctx = makeContext(sandbox);
-    const target = path.join(sandbox.root, 'dotfiles', 'cursor-mcp.json');
-    await mkdir(path.dirname(target), { recursive: true });
-    await writeFile(target, '{}', { mode: 0o644 });
-    await chmod(target, 0o644);
-    const link = path.join(sandbox.home, '.cursor', 'mcp.json');
-    await mkdir(path.dirname(link), { recursive: true });
-    await symlink(target, link);
-    await writeJsonAtomic(link, { a: 1 }, ctx);
-    assert.equal((await lstat(link)).isSymbolicLink(), true);
-    assert.deepEqual(JSON.parse(await readFile(target, 'utf8')), { a: 1 });
-    assert.equal((await stat(target)).mode & 0o777, 0o644);
-    assert.deepEqual(await readdir(path.dirname(target)), ['cursor-mcp.json']);
-  } finally {
-    await sandbox.cleanup();
-  }
+test('a symlinked config is updated at its target and the link is kept', async (t) => {
+  const sandbox = await makeSandbox(t);
+  const ctx = makeContext(sandbox);
+  const target = path.join(sandbox.root, 'dotfiles', 'cursor-mcp.json');
+  await mkdir(path.dirname(target), { recursive: true });
+  await writeFile(target, '{}', { mode: 0o644 });
+  await chmod(target, 0o644);
+  const link = path.join(sandbox.home, '.cursor', 'mcp.json');
+  await mkdir(path.dirname(link), { recursive: true });
+  await symlink(target, link);
+  await writeJsonAtomic(link, { a: 1 }, ctx);
+  assert.equal((await lstat(link)).isSymbolicLink(), true);
+  assert.deepEqual(JSON.parse(await readFile(target, 'utf8')), { a: 1 });
+  assert.equal((await stat(target)).mode & 0o777, 0o644);
+  assert.deepEqual(await readdir(path.dirname(target)), ['cursor-mcp.json']);
 });
 
-test('a symlink to a missing file is refused, not replaced', async () => {
-  const sandbox = await makeSandbox();
-  try {
-    const ctx = makeContext(sandbox);
-    const link = path.join(sandbox.home, '.cursor', 'mcp.json');
-    await mkdir(path.dirname(link), { recursive: true });
-    await symlink(path.join(sandbox.root, 'missing.json'), link);
-    await assert.rejects(writeJsonAtomic(link, { a: 1 }, ctx), { code: 'EDANGLINGLINK' });
-    assert.equal((await lstat(link)).isSymbolicLink(), true);
-  } finally {
-    await sandbox.cleanup();
-  }
+test('a symlink to a missing file is refused, not replaced', async (t) => {
+  const sandbox = await makeSandbox(t);
+  const ctx = makeContext(sandbox);
+  const link = path.join(sandbox.home, '.cursor', 'mcp.json');
+  await mkdir(path.dirname(link), { recursive: true });
+  await symlink(path.join(sandbox.root, 'missing.json'), link);
+  await assert.rejects(writeJsonAtomic(link, { a: 1 }, ctx), { code: 'EDANGLINGLINK' });
+  assert.equal((await lstat(link)).isSymbolicLink(), true);
 });
 
 test('OpenCode server detection reads current and legacy layouts', () => {
@@ -105,21 +93,17 @@ test('OpenCode server detection reads current and legacy layouts', () => {
   assert.equal(opencodeHasServer('{ // jsonc\n}'), null);
 });
 
-test('skill targets are installed, updated, or protected', async () => {
-  const sandbox = await makeSandbox();
-  try {
-    const ctx = makeContext(sandbox);
-    const dest = path.join(sandbox.home, 'skills', 'memostem');
-    assert.equal(await skillTargetState(dest, ctx), 'install');
-    await mkdir(dest, { recursive: true });
-    assert.equal(await skillTargetState(dest, ctx), 'conflict');
-    await writeFile(path.join(dest, 'SKILL.md'), '---\nname: "someone-else"\n---\n');
-    assert.equal(await skillTargetState(dest, ctx), 'conflict');
-    await writeFile(path.join(dest, 'SKILL.md'), '---\nname: "memostem"\ndescription: x\n---\n');
-    assert.equal(await skillTargetState(dest, ctx), 'update');
-  } finally {
-    await sandbox.cleanup();
-  }
+test('skill targets are installed, updated, or protected', async (t) => {
+  const sandbox = await makeSandbox(t);
+  const ctx = makeContext(sandbox);
+  const dest = path.join(sandbox.home, 'skills', 'memostem');
+  assert.equal(await skillTargetState(dest, ctx), 'install');
+  await mkdir(dest, { recursive: true });
+  assert.equal(await skillTargetState(dest, ctx), 'conflict');
+  await writeFile(path.join(dest, 'SKILL.md'), '---\nname: "someone-else"\n---\n');
+  assert.equal(await skillTargetState(dest, ctx), 'conflict');
+  await writeFile(path.join(dest, 'SKILL.md'), '---\nname: "memostem"\ndescription: x\n---\n');
+  assert.equal(await skillTargetState(dest, ctx), 'update');
 });
 
 test('the Cursor deep link encodes the remote server config', () => {

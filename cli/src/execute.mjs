@@ -47,6 +47,18 @@ async function skillStep(step, ctx, out) {
   return 'ok';
 }
 
+async function noteStep(step, ctx, out) {
+  out(`  ${describeStep(step)}`);
+  return 'ok';
+}
+
+const handlers = {
+  run: runCommandStep,
+  'merge-mcp-json': mergeStep,
+  'install-skill': skillStep,
+  note: noteStep,
+};
+
 export async function executePlan(plan, ctx) {
   const out = (line) => ctx.stdout.write(`${line}\n`);
   const results = [];
@@ -56,13 +68,7 @@ export async function executePlan(plan, ctx) {
     for (const step of host.steps) {
       let outcome;
       try {
-        if (step.kind === 'run') outcome = await runCommandStep(step, ctx, out);
-        else if (step.kind === 'merge-mcp-json') outcome = await mergeStep(step, ctx, out);
-        else if (step.kind === 'install-skill') outcome = await skillStep(step, ctx, out);
-        else {
-          out(`  ${describeStep(step)}`);
-          outcome = 'ok';
-        }
+        outcome = await handlers[step.kind](step, ctx, out);
       } catch (error) {
         out(`  x ${error.code ?? 'error'}: ${error.message}`);
         outcome = 'failed';
@@ -74,7 +80,7 @@ export async function executePlan(plan, ctx) {
         break;
       }
     }
-    results.push({ id: host.id, label: host.label, status });
+    results.push({ label: host.label, status });
   }
   return results;
 }
