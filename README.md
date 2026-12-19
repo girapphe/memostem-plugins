@@ -34,7 +34,7 @@ authoring copy in that private repository.
 
 | Host | Install |
 | --- | --- |
-| Any coding host on this machine | `npx memostem install --dry-run` previews, `npx memostem install` applies (see [Unified installer](#unified-installer)). |
+| Any coding host on this machine | `npx memostem install --dry-run` previews, `npx memostem install` applies (npm release pending; see [Unified installer](#unified-installer)). |
 | ChatGPT | Open the [MemoStem listing in the ChatGPT app directory](https://chatgpt.com/plugins/plugin_asdk_app_6ab2c7ad97a48191a10f7d75a95de2ab?q=memostem) and connect. |
 | Claude (web, desktop, mobile) | Add the endpoint below as a custom connector and complete MemoStem OAuth. |
 | Claude Code | `claude plugin marketplace add girapphe/memostem-plugins`<br>`claude plugin install memostem@memostem` |
@@ -326,6 +326,9 @@ Hosts: `claude`, `codex`, `antigravity`, `gemini`, `cursor` (aliases `grok`,
 same commands this page documents, merges `~/.cursor/mcp.json` without touching
 other entries, and never asks for, reads, stores or prints a token: sign-in
 happens inside each host.
+
+The npm release is pending. Until it is published, run the same CLI from a
+checkout of this repository with `node cli/bin/memostem.mjs install --dry-run`.
 
 ## Install from this repository: Codex and Claude Code
 

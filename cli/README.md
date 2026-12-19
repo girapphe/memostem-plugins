@@ -3,6 +3,10 @@
 Install [MemoStem](https://www.memostem.com/plugins) into the AI coding hosts on
 this machine with one command. Node.js 22 or later, no dependencies.
 
+The npm release is pending. Until it is published, run it from a checkout of
+[girapphe/memostem-plugins](https://github.com/girapphe/memostem-plugins) with
+`node cli/bin/memostem.mjs` in place of `npx memostem`.
+
 ```bash
 npx memostem status                           # which supported hosts are installed
 npx memostem install --dry-run                # print the plan; run and write nothing
