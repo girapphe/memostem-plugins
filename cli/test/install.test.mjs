@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
 import { main } from '../src/cli.mjs';
@@ -170,6 +170,39 @@ test('Cursor install merges into mcp.json without touching other entries', async
     assert.equal(await main(['install', '-y', '--host', 'cursor'], again), 0);
     assert.match(again.stdout.text, /already has the memostem server; left unchanged/u);
     assert.equal(await readFile(file, 'utf8'), before);
+  } finally {
+    await sandbox.cleanup();
+  }
+});
+
+test('Cursor install through a symlinked mcp.json updates the target and keeps the link', async () => {
+  const sandbox = await makeSandbox();
+  try {
+    const target = path.join(sandbox.root, 'dotfiles', 'mcp.json');
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, JSON.stringify({ mcpServers: { other: { url: 'https://example.test/mcp' } } }));
+    const link = path.join(sandbox.home, '.cursor', 'mcp.json');
+    await mkdir(path.dirname(link), { recursive: true });
+    await symlink(target, link);
+    const ctx = makeContext(sandbox);
+    assert.equal(await main(['install', '-y', '--host', 'cursor'], ctx), 0);
+    assert.equal((await lstat(link)).isSymbolicLink(), true);
+    assert.deepEqual(Object.keys(JSON.parse(await readFile(target, 'utf8')).mcpServers), ['other', 'memostem']);
+  } finally {
+    await sandbox.cleanup();
+  }
+});
+
+test('a dangling mcp.json symlink fails the Cursor host and is left in place', async () => {
+  const sandbox = await makeSandbox();
+  try {
+    const link = path.join(sandbox.home, '.cursor', 'mcp.json');
+    await mkdir(path.dirname(link), { recursive: true });
+    await symlink(path.join(sandbox.root, 'gone.json'), link);
+    const ctx = makeContext(sandbox);
+    assert.equal(await main(['install', '-y', '--host', 'cursor'], ctx), 1);
+    assert.match(ctx.stdout.text, /symlink to a missing file; left unchanged/u);
+    assert.equal((await lstat(link)).isSymbolicLink(), true);
   } finally {
     await sandbox.cleanup();
   }

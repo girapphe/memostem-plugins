@@ -50,20 +50,42 @@ export function planMcpServersMerge(text) {
   return { status: 'add', next: { ...data, mcpServers: { ...servers, [SERVER_NAME]: entry } } };
 }
 
+// A symlinked config (for example one managed in a dotfiles repository) is
+// updated at its target so the link keeps working; a link to a missing file is
+// refused rather than replaced by a regular file.
+async function resolveWriteTarget(file, ctx) {
+  try {
+    return await ctx.fs.realpath(file);
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+    let isLink = false;
+    try {
+      isLink = (await ctx.fs.lstat(file)).isSymbolicLink();
+    } catch {
+      // Nothing at this path: a plain new file.
+    }
+    if (isLink) {
+      throw Object.assign(new Error(`${file} is a symlink to a missing file; left unchanged`), { code: 'EDANGLINGLINK' });
+    }
+    return file;
+  }
+}
+
 // Writes JSON through a temporary sibling and a rename so an interrupted run
 // never leaves a half-written config, and keeps the original file mode.
 export async function writeJsonAtomic(file, data, ctx) {
   await ctx.fs.mkdir(ctx.path.dirname(file), { recursive: true });
+  const target = await resolveWriteTarget(file, ctx);
   let mode = 0o600;
   try {
-    mode = (await ctx.fs.stat(file)).mode & 0o777;
+    mode = (await ctx.fs.stat(target)).mode & 0o777;
   } catch {
     // New file: owner-only by default.
   }
-  const temporary = `${file}.memostem-${process.pid}.tmp`;
+  const temporary = `${target}.memostem-${process.pid}.tmp`;
   await ctx.fs.writeFile(temporary, `${JSON.stringify(data, null, 2)}\n`, { mode });
   try {
-    await ctx.fs.rename(temporary, file);
+    await ctx.fs.rename(temporary, target);
   } catch (error) {
     await ctx.fs.rm(temporary, { force: true });
     throw error;

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chmod, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { chmod, lstat, mkdir, readFile, readdir, stat, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
 import { opencodeHasServer, planMcpServersMerge, skillTargetState, writeJsonAtomic } from '../src/config-files.mjs';
@@ -56,6 +56,41 @@ test('atomic writes create parent folders, keep the file mode, and leave no temp
     await writeJsonAtomic(file, { b: 2 }, ctx);
     assert.equal((await stat(file)).mode & 0o777, 0o640);
     assert.deepEqual(await readdir(path.dirname(file)), ['mcp.json']);
+  } finally {
+    await sandbox.cleanup();
+  }
+});
+
+test('a symlinked config is updated at its target and the link is kept', async () => {
+  const sandbox = await makeSandbox();
+  try {
+    const ctx = makeContext(sandbox);
+    const target = path.join(sandbox.root, 'dotfiles', 'cursor-mcp.json');
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, '{}', { mode: 0o644 });
+    await chmod(target, 0o644);
+    const link = path.join(sandbox.home, '.cursor', 'mcp.json');
+    await mkdir(path.dirname(link), { recursive: true });
+    await symlink(target, link);
+    await writeJsonAtomic(link, { a: 1 }, ctx);
+    assert.equal((await lstat(link)).isSymbolicLink(), true);
+    assert.deepEqual(JSON.parse(await readFile(target, 'utf8')), { a: 1 });
+    assert.equal((await stat(target)).mode & 0o777, 0o644);
+    assert.deepEqual(await readdir(path.dirname(target)), ['cursor-mcp.json']);
+  } finally {
+    await sandbox.cleanup();
+  }
+});
+
+test('a symlink to a missing file is refused, not replaced', async () => {
+  const sandbox = await makeSandbox();
+  try {
+    const ctx = makeContext(sandbox);
+    const link = path.join(sandbox.home, '.cursor', 'mcp.json');
+    await mkdir(path.dirname(link), { recursive: true });
+    await symlink(path.join(sandbox.root, 'missing.json'), link);
+    await assert.rejects(writeJsonAtomic(link, { a: 1 }, ctx), { code: 'EDANGLINGLINK' });
+    assert.equal((await lstat(link)).isSymbolicLink(), true);
   } finally {
     await sandbox.cleanup();
   }
