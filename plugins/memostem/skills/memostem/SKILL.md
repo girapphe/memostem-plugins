@@ -44,6 +44,7 @@ arguments and limits. The rules in this file apply to every route.
 
 | User intent | Workflow and reference |
 | --- | --- |
+| Save selected text exactly as a private note | Use `save_private_note` only for a direct request to keep the named selection verbatim. Preserve the exact text; do not summarize or format it as a card. Report My Knowledge and its returned open link. For an undo request, call `undo_private_note_save` with the matching receipt. Never send a whole conversation, hidden history, or ambient files. |
 | Save a named explanation or choose ideas to keep | Apply this file's worth-keeping, writing, and consent rules, then [capture selection and payload](references/capture-workflows.md). Before account connection use the [guest shelf](references/guest-shelf-workflows.md); with an account, [verify the connection](references/connection-workflows.md#verify-the-plugin-connection). A specific save request already supplies consent. |
 | Find, compare, explain, or study existing knowledge | Use [retrieval and reuse](references/retrieval-workflows.md); read approved owner knowledge and answer in chat. |
 | Check a submitted draft or recover an uncertain save | Use [status and recovery](references/recovery-workflows.md); reuse the known batch or original request identity. |
@@ -54,6 +55,10 @@ arguments and limits. The rules in this file apply to every route.
 For a mixed request, perform the requested read first and obtain specific consent
 for any additional capture that the user has not already authorized. Never
 invent tools for approval, practice enrollment, scheduling, or background sync.
+Keep private notes separate from knowledge cards: a verbatim-note request never
+authorizes summarizing, creating a concept or flashcard, or reading saved notes.
+Summary, concept, and flashcard requests follow their own explicit capture
+intent. Never include a whole conversation or automatically practice a note.
 
 ## What is worth keeping
 

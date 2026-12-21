@@ -92,6 +92,8 @@ for every Write tool.
 | `refresh_guest_knowledge_shelf_link` | Signed out | Write | Issues a new one-time shelf link; adds no card and invalidates the previous link. |
 | `claim_guest_knowledge_workspace` | Signed out, runs after OAuth | Write | Transfers the guest shelf to the owner as private pending drafts; never approves. |
 | `create_knowledge_bundle_drafts` | Discoverable signed out, runs after OAuth | Write | Creates pending drafts in Inbox after clear consent; cannot approve or publish. |
+| `save_private_note` | Signed in with `knowledge:drafts:create` | Write | Saves only the explicitly selected verbatim text directly to private My Knowledge; retries reuse one request ID. |
+| `undo_private_note_save` | Signed in with `knowledge:drafts:create` | Write | Moves the note from its save receipt to recoverable Trash after the person asks to undo. |
 | `create_card_drafts` | Discoverable signed out, runs after OAuth | Write | Compatible pending card drafts, same consent rules. |
 | `review_knowledge_bundle_candidates` | Signed in | Read (opens picker) | Shows candidates for selection; the person's click does the saving. |
 | `search_knowledge` | Signed in | Read | Searches active approved owner knowledge. |
