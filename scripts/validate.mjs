@@ -371,6 +371,10 @@ assert.deepEqual(compatibilityContract, {
     'search_knowledge',
     'review_knowledge_bundle_candidates',
   ],
+  optional_tools: [
+    'save_private_note',
+    'undo_private_note_save',
+  ],
   onboarding_resource_uri: 'ui://memostem/onboarding.html',
   tool_access: {
     signed_out_discoverable: [
@@ -393,8 +397,10 @@ assert.deepEqual(compatibilityContract, {
       'get_topic_context',
       'list_knowledge_catalog',
       'review_knowledge_bundle_candidates',
+      'save_private_note',
       'search_knowledge',
       'suggest_knowledge_context',
+      'undo_private_note_save',
     ],
     app_only: [
       'change_memostem_saved_card',
@@ -410,7 +416,10 @@ assert.deepEqual(compatibilityContract, {
       'get_topic_context',
       'refresh_guest_knowledge_shelf_link',
       'save_guest_knowledge_bundles',
+      'save_private_note',
+      'undo_private_note_save',
     ],
+    optional_tools: ['save_private_note', 'undo_private_note_save'],
   },
   anonymous_tools_scope: 'required_model_visible_discovery_subset',
   anonymous_tools: [
@@ -477,6 +486,9 @@ for (const [label, source] of [['README', readme], ['connection guide', connecti
 for (const toolName of compatibilityContract.required_tools) {
   assert.ok(readme.includes(toolName), `README must describe required tool ${toolName}`);
 }
+for (const toolName of compatibilityContract.optional_tools) {
+  assert.ok(readme.includes(toolName), `README must describe optional tool ${toolName}`);
+}
 for (const [label, source] of [['README', readme], ['connection guide', connectionGuide]]) {
   for (const requiredContract of [
     'get_topic_context',
@@ -517,6 +529,7 @@ const toolAccess = compatibilityContract.tool_access;
 const allKnownTools = [...toolAccess.signed_out_discoverable, ...toolAccess.signed_in_only, ...toolAccess.app_only];
 assert.equal(new Set(allKnownTools).size, allKnownTools.length, 'a tool may appear in only one access group');
 for (const tool of toolAccess.write_tools) assert.ok(allKnownTools.includes(tool), `write tool ${tool} must be a known tool`);
+for (const tool of toolAccess.optional_tools) assert.ok(allKnownTools.includes(tool), `optional tool ${tool} must be a known tool`);
 for (const tool of allKnownTools) {
   const row = connectionGuide.split('\n').find((line) => line.startsWith(`| \`${tool}\` |`));
   assert.ok(row, `connection guide access table must list ${tool}`);

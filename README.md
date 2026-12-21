@@ -96,6 +96,7 @@ by your intent; opening MemoStem alone does not save anything.
 | --- | --- | --- |
 | Choose what to keep | “Show candidates from the concepts we just discussed.” | Preview candidates, then save only your selection. |
 | Save a named idea | “Save the principle of osmosis as one memo draft.” | Save the selected idea once; no repeated consent question. |
+| Keep exact text as a private note | “Save this selected text verbatim as a private note.” | When the server lists `save_private_note`, it preserves the selection in My Knowledge and returns an open link; `undo_private_note_save` acts only when asked. If either optional tool is absent on an older server, explain that the capability is unavailable and do not substitute a card or summary tool. |
 | Reuse reviewed knowledge | “Answer this question using my approved EUV knowledge.” | Search your active confirmed knowledge and identify the sources used. |
 | Practice in this chat | “Quiz me one question at a time using my approved EUV knowledge.” | Retrieve the selected knowledge, ask one question at a time, and keep the exercise in chat. |
 | Propose an improvement | “Draft an improvement to my existing osmosis memo using this explanation.” | Prepare a complete pending proposal for your review. |
