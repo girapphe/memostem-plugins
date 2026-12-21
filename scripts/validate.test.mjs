@@ -17,11 +17,13 @@ test('selected private-note AI organization stays consent-first in every public 
     const skill = await readFile(path.join(root, copy, 'memostem/SKILL.md'), 'utf8');
     const capture = await readFile(path.join(root, copy, 'memostem/references/capture-workflows.md'), 'utf8');
     assert.match(skill, /Organize one selected private note with AI/u, copy);
-    assert.match(skill, /wait for approval before `save_private_note`/u, copy);
+    assert.match(skill, /MCP returns recommendations only/u, copy);
+    assert.match(skill, /`knowledge:drafts:create` does not authorize editing an existing note/u, copy);
     assert.match(capture, /Suggest an optional title, up to 12 tags, and up to 3 related topic ideas using\s+only the supplied note/u, copy);
-    assert.match(capture, /Wait for the\s+person's direct approval/u, copy);
-    assert.match(capture, /creates a separate note in\s+My Knowledge; keep the source note unchanged/u, copy);
-    assert.match(capture, /Call `undo_private_note_save` only\s+if the person asks/u, copy);
+    assert.match(capture, /not consent to change the note/u, copy);
+    assert.match(capture, /Never call\s+`save_private_note` or another MCP write tool/u, copy);
+    assert.match(capture, /authenticated first-party MemoStem note review/u, copy);
+    assert.match(capture, /offers undo on that same note/u, copy);
   }
 });
 

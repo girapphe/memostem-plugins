@@ -13,13 +13,18 @@ read another note, conversation history, account data, or ambient file.
 
 Suggest an optional title, up to 12 tags, and up to 3 related topic ideas using
 only the supplied note. Show the exact body and all suggested metadata in a
-preview. A request for suggestions is not consent to save. Wait for the
-person's direct approval, then call `save_private_note` with the exact original
-body and only the approved title and tags. This creates a separate note in
-My Knowledge; keep the source note unchanged. Use a new stable `request_id`
-for that approved save and reuse it only to retry the same request. Report the
-actual save receipt and returned open link. Call `undo_private_note_save` only
-if the person asks to undo that save and refers to its matching receipt.
+preview. A request for suggestions is not consent to change the note. Existing
+connections with `knowledge:drafts:create` can create new private notes, but
+that scope does not authorize edits to existing notes. Never call
+`save_private_note` or another MCP write tool to organize an existing note and
+never create a copy. Return the recommendations only, then direct the owner to
+the authenticated first-party MemoStem note review. There, the owner must
+review the exact title and tags and click Apply to update that same note; the
+server checks the selected note's current version and preserves its body. The
+first-party app offers undo on that same note, guarded by the updated version.
+If the host cannot support this owner-confirmed first-party update, leave the
+note unchanged. Never claim an existing note was updated until the app confirms
+the result. Related topic ideas are recommendations only and are not saved.
 
 ## Select before creating
 
