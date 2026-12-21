@@ -11,6 +11,20 @@ import { findSkillDrift, skillCopies, syncSkillCopies } from './lib/skill-copies
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+test('selected private-note AI organization stays consent-first in every public skill copy', async () => {
+  const copies = ['plugins/memostem/skills', ...skillCopies];
+  for (const copy of copies) {
+    const skill = await readFile(path.join(root, copy, 'memostem/SKILL.md'), 'utf8');
+    const capture = await readFile(path.join(root, copy, 'memostem/references/capture-workflows.md'), 'utf8');
+    assert.match(skill, /Organize one selected private note with AI/u, copy);
+    assert.match(skill, /wait for approval before `save_private_note`/u, copy);
+    assert.match(capture, /Suggest an optional title, up to 12 tags, and up to 3 related topic ideas using\s+only the supplied note/u, copy);
+    assert.match(capture, /Wait for the\s+person's direct approval/u, copy);
+    assert.match(capture, /creates a separate note in\s+My Knowledge; keep the source note unchanged/u, copy);
+    assert.match(capture, /Call `undo_private_note_save` only\s+if the person asks/u, copy);
+  }
+});
+
 async function copyRepository(t, label) {
   const temporaryRoot = await mkdtemp(path.join(os.tmpdir(), `memostem-${label}-`));
   t.after(() => rm(temporaryRoot, { recursive: true, force: true }));
