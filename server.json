@@ -7,7 +7,7 @@
     "url": "https://github.com/girapphe/memostem-plugins",
     "source": "github"
   },
-  "version": "0.6.17",
+  "version": "0.6.18",
   "remotes": [
     {
       "type": "streamable-http",
