@@ -25,9 +25,11 @@
     "get_knowledge_context",
     "get_topic_context",
     "list_knowledge_catalog",
-    "review_knowledge_bundle_candidates",
-    "save_private_note",
     "search_knowledge",
+    "review_knowledge_bundle_candidates"
+  ],
+  "optional_tools": [
+    "save_private_note",
     "undo_private_note_save"
   ],
   "anonymous_tools_scope": "required_model_visible_discovery_subset",
@@ -159,6 +161,10 @@
       "get_topic_context",
       "refresh_guest_knowledge_shelf_link",
       "save_guest_knowledge_bundles",
+      "save_private_note",
+      "undo_private_note_save"
+    ],
+    "optional_tools": [
       "save_private_note",
       "undo_private_note_save"
     ]
