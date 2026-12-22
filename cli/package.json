@@ -1,6 +1,6 @@
 {
   "name": "memostem",
-  "version": "0.6.19",
+  "version": "0.6.20",
   "description": "Install MemoStem into the AI coding hosts on this machine.",
   "license": "MIT",
   "type": "module",
