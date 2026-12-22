@@ -11,7 +11,7 @@
       "name": "memostem",
       "source": "./plugins/memostem",
       "description": "Your reviewed knowledge, across AI conversations.",
-      "version": "0.6.20",
+      "version": "1.0.0",
       "homepage": "https://github.com/girapphe/memostem-plugins",
       "category": "productivity",
       "tags": [

@@ -107,3 +107,5 @@ live version (0.6.11) lacks: 0.6.15 was refused for `privacyPolicyUrl`, and
 missing `privacyPolicyUrl` is only a warning, and the listing keeps the privacy
 URL from the original submission. 0.6.14 had neither address and was refused
 with "Needs a person's approval"; that finding needs an appeal, not an edit.
+0.6.20 removed both addresses and was refused only with "Names a new web
+address", although no web address was left that 0.6.11 lacks.
