@@ -53,10 +53,11 @@ test('all distributed retrieval guides preserve the bounded text and web browse 
     '`browse_memostem_cards` only if it appears in the connected server\'s live',
     'call the app-only `search_card_browser`',
     'same choice flow in chat',
-    'https://www.memostem.com/my-knowledge',
+    '**My Knowledge** on the MemoStem website',
     '`get_knowledge_context` for only the exact selected result',
     'language. If they want to browse more',
   ]) assert.ok(guides[0].includes(phrase), `retrieval workflow is missing: ${phrase}`);
+  assert.doesNotMatch(guides[0], /https?:\/\//u, 'the directory refuses web addresses added to skill text');
 });
 
 test('Claude plugin rejects automatic and manifest-declared hooks', async (t) => {

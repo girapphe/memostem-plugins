@@ -100,6 +100,10 @@ portal save: it is uploaded and reviewed in the developer portal. Adding
 `.claude-plugin/icon.png` now would be refused as a new image (v0.6.7 was
 refused for exactly that file) and would not change the listing icon.
 
-The Claude manifest declares `privacyPolicyUrl`, which the directory reads for
-the listing. 0.6.14, without it and otherwise identical to the live 0.6.11, was
-still refused with "Needs a person's approval", so the field was not the cause.
+The Claude manifest does not declare `privacyPolicyUrl`, and skill text carries
+no web addresses. The directory refuses an update that names an address the
+live version (0.6.11) lacks: 0.6.15 was refused for `privacyPolicyUrl`, and
+0.6.16 to 0.6.19 also for the My Knowledge link in `retrieval-workflows.md`. A
+missing `privacyPolicyUrl` is only a warning, and the listing keeps the privacy
+URL from the original submission. 0.6.14 had neither address and was refused
+with "Needs a person's approval"; that finding needs an appeal, not an edit.
