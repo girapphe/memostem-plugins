@@ -107,6 +107,16 @@ for every Write tool.
 | `confirm_knowledge_bundle_selection` | App-only (picker) | Write | After the person's Save click, saves eligible selected cards to My Knowledge and reports confirmed destinations. Models must not call it. |
 | `change_memostem_saved_card` | App-only (save receipt) | Write | After Delete or Add back, moves a card to recoverable Trash or restores it. Models must not call it. |
 | `get_card_browser_map` | App-only (card browser) | Read | Reads topic and tag counts and one page of a selected group inside the browser app. |
+| `get_knowledge_app_page` | App-only (Knowledge app) | Read | Reads one page of the owner’s approved cards for the MemoStem Knowledge app. |
+| `get_knowledge_app_messages` | App-only (Knowledge app) | Read | Reads the app’s interface text in one language. |
+| `get_knowledge_app_explorer` | App-only (Knowledge app) | Read | Reads the topics, tags, map and growth views of the app. |
+| `get_knowledge_write_access` | App-only (Knowledge app) | Read | Says whether this connection may change cards. |
+| `request_knowledge_write_access` | App-only (Knowledge app) | Write | Asks the person, after their click, to allow card changes. |
+| `app_set_card_favorite` | App-only (Knowledge app) | Write | Favorites or unfavorites one owner card. |
+| `app_update_card` | App-only (Knowledge app) | Write | Saves the person’s edit of one owner card; a stale version is refused. |
+| `app_rate_card` | App-only (Knowledge app) | Write | Saves one review rating the person chose. |
+| `app_delete_card` | App-only (Knowledge app) | Write | Moves one owner card to the trash after the person confirms. |
+| `app_restore_card` | App-only (Knowledge app) | Write | Restores a card from the trash. |
 | `search_card_browser` | App-only (card browser) | Read | Searches or pages active approved cards inside the browser app. |
 
 Cards the picker saves directly go to My Knowledge; chat saves and cards that
