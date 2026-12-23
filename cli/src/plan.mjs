@@ -94,7 +94,8 @@ const builders = {
   },
   dsh: async () => [
     run('dsh', ['plugin', '--profile', DSH_PROFILE, 'add', DSH_PACKAGE]),
-    note(`dsh has no OAuth flow. Create a MemoStem MCP token at ${SETTINGS_URL} `
+    note('The MemoStem dsh plugin authenticates with a token, not OAuth. '
+      + `Create a MemoStem MCP token at ${SETTINGS_URL} `
       + '(AI connections > Developer advanced settings) and store it yourself as the dsh credential '
       + `${DSH_CREDENTIAL}. This installer never asks for, reads, or prints tokens.`),
   ],

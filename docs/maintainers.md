@@ -58,9 +58,9 @@ publishable package in this repository; the root `package.json` stays
 manifests and contract. Its version follows the release version
 (`npm run version:set` writes `cli/package.json` too).
 
-It is not on npm yet, so user docs show `node cli/bin/memostem.mjs` from a
-checkout. Switch README.md, cli/README.md and docs/mcp.md to `npx memostem`
-only after the first version is live on npm.
+`memostem@1.0.0` is on npm, published manually, and user docs show
+`npx memostem`. To try unreleased changes, run `node cli/bin/memostem.mjs`
+from a checkout.
 
 ### Releasing the CLI to npm
 
@@ -77,7 +77,8 @@ environment, that the tagged commit is on `main`, that the tag equals
 packed tarball with the `files` allowlist, and runs the packed CLI with
 `install --dry-run --host all`.
 
-One-time setup, done by a person:
+One-time setup, done by a person. Steps 1 and 2 are done; step 3 is in
+progress, and until it is done the workflow cannot publish:
 
 1. **GitHub environment.** In **Settings → Environments**, create
    `npm-publish` with exactly one **Required reviewer** (a user; leave
@@ -88,24 +89,13 @@ One-time setup, done by a person:
    numeric GitHub user id. The workflow fails if the environment differs from
    this policy.
 2. **First publish.** npm can bind a trusted publisher only to a package that
-   already exists, and the name `memostem` is not registered yet. From a clean
-   checkout of `main` at the release commit, signed in to npm with an account
-   that will own the package and has 2FA:
-
-   ```bash
-   cd cli
-   npm pack --dry-run          # 19 files: bin/, src/, skills/, README.md, LICENSE, package.json
-   npm publish --access public
-   ```
-
-   Then in the package's npm **Settings**, add the owning organization or
-   maintainers as needed.
+   already exists, so `memostem@1.0.0` was published manually from `cli/` with
+   `npm publish --access public` by a 2FA account.
 3. **Trusted publisher.** In the package's npm **Settings → Trusted
    publishing**, add a GitHub Actions publisher: organization `girapphe`,
    repository `memostem-plugins`, workflow `publish-cli.yml`, environment
    `npm-publish`. Then set **Publishing access** to require 2FA and disallow
    tokens, so only the workflow can publish.
-4. Update the user docs to `npx memostem` (see above).
 
 Every later release:
 

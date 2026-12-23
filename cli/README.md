@@ -3,17 +3,16 @@
 Install [MemoStem](https://www.memostem.com/plugins) into the AI coding hosts on
 this machine with one command. Node.js 22 or later, no dependencies.
 
-It is not published to npm yet. Run it from a checkout of
-[girapphe/memostem-plugins](https://github.com/girapphe/memostem-plugins):
-
 ```bash
-git clone https://github.com/girapphe/memostem-plugins.git
-cd memostem-plugins
-node cli/bin/memostem.mjs status                           # which hosts are installed
-node cli/bin/memostem.mjs install --dry-run                # print the plan; run and write nothing
-node cli/bin/memostem.mjs install                          # print the plan, confirm, apply
-node cli/bin/memostem.mjs install --host codex,grok --yes  # selected hosts, no prompt
+npx memostem status                           # which hosts are installed
+npx memostem install --dry-run                # print the plan; run and write nothing
+npx memostem install                          # print the plan, confirm, apply
+npx memostem install --host codex,grok --yes  # selected hosts, no prompt
 ```
+
+To run an unreleased version from a checkout of
+[girapphe/memostem-plugins](https://github.com/girapphe/memostem-plugins), use
+`node cli/bin/memostem.mjs` in place of `npx memostem`.
 
 Without `--host`, `install` targets every detected host. `--host` takes a
 comma-separated list, may be repeated, and accepts `all`. Without `--yes` the
