@@ -67,9 +67,8 @@ it never moves the CLI backwards. The CLI installs the plugins from `main`
 (marketplace, Codex `--ref main`, Antigravity tree URL), not from a version
 or tag, so a CLI patch installs whatever plugin version `main` carries.
 
-`memostem@1.0.0` is on npm, published manually, and user docs show
-`npx memostem`. To try unreleased changes, run `node cli/bin/memostem.mjs`
-from a checkout.
+The CLI is published on npm as `memostem`, and user docs show `npx memostem`.
+To try unreleased changes, run `node cli/bin/memostem.mjs` from a checkout.
 
 ### Releasing the CLI to npm
 
@@ -86,9 +85,8 @@ environment, that the tagged commit is on `main`, that the tag equals
 packed tarball with the `files` allowlist, and runs the packed CLI with
 `install --dry-run --host all`.
 
-One-time setup, done by a person. Steps 1 and 2 are done. In step 3 the
-publisher connection is saved and npm shows it as pending validation until the
-workflow's first publish; **Publishing access** has not been tightened yet:
+One-time setup, done by a person. All three steps are done; they are kept here
+in case the package or environment must be set up again:
 
 1. **GitHub environment.** In **Settings → Environments**, create
    `npm-publish` with exactly one **Required reviewer** (a user; leave
@@ -99,14 +97,16 @@ workflow's first publish; **Publishing access** has not been tightened yet:
    numeric GitHub user id. The workflow fails if the environment differs from
    this policy.
 2. **First publish.** npm can bind a trusted publisher only to a package that
-   already exists, so `memostem@1.0.0` was published manually from `cli/` with
-   `npm publish --access public` by a 2FA account.
+   already exists, so the first version (`memostem@1.0.0`) was published
+   manually from `cli/` with `npm publish --access public` by a 2FA account.
+   Every later version is published by the workflow.
 3. **Trusted publisher.** In the package's npm **Settings → Trusted
    publishing**, add a GitHub Actions publisher: organization `girapphe`,
    repository `memostem-plugins`, workflow `publish-cli.yml`, environment
-   `npm-publish`. After the first workflow publish succeeds, set **Publishing
-   access** to require 2FA and disallow tokens, so only the workflow can
-   publish.
+   `npm-publish`. **Publishing access** is set to **Require two-factor
+   authentication and disallow bypass 2FA tokens**, so a version is published
+   either by the workflow or by a maintainer completing 2FA, never by a stored
+   token.
 
 Every later release:
 
