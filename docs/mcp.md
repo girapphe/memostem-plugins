@@ -117,6 +117,17 @@ for every Write tool.
 | `app_rate_card` | App-only (Knowledge app) | Write | Saves one review rating the person chose. |
 | `app_delete_card` | App-only (Knowledge app) | Write | Moves one owner card to the trash after the person confirms. |
 | `app_restore_card` | App-only (Knowledge app) | Write | Restores a card from the trash. |
+| `get_knowledge_notes_access` | App-only (Knowledge app) | Read | Says whether this connection may open private notes. |
+| `request_knowledge_notes_access` | App-only (Knowledge app) | Write | Asks the person, after their click, to allow private notes. |
+| `app_list_notes` | App-only (Knowledge app) | Read | Lists the owner’s private notes or their Trash for the person looking at the app. |
+| `app_get_note` | App-only (Knowledge app) | Read | Opens one private note. |
+| `app_create_note` | App-only (Knowledge app) | Write | Saves a note the person wrote in the app. |
+| `app_update_note` | App-only (Knowledge app) | Write | Saves the person’s edit of one note; a stale version is refused. |
+| `app_trash_note` | App-only (Knowledge app) | Write | Moves one note to the trash. |
+| `app_restore_note` | App-only (Knowledge app) | Write | Restores a note from the trash. |
+| `app_make_note_card` | App-only (Knowledge app) | Write | Makes a linked study card from a note; also needs the card permission. |
+| `app_organize_note` | App-only (Knowledge app) | Write | Applies the title and tags the person approved on screen. |
+| `app_save_detailed_note` | App-only (Knowledge app) | Write | Saves a note with its structured card; also needs the card permission. |
 | `search_card_browser` | App-only (card browser) | Read | Searches or pages active approved cards inside the browser app. |
 
 Cards the picker saves directly go to My Knowledge; chat saves and cards that
