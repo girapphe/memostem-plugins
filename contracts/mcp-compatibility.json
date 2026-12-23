@@ -150,6 +150,7 @@
     "app_only": [
       "change_memostem_saved_card",
       "confirm_knowledge_bundle_selection",
+      "get_card_browser_map",
       "search_card_browser"
     ],
     "write_tools": [
@@ -165,6 +166,7 @@
       "undo_private_note_save"
     ],
     "optional_tools": [
+      "get_card_browser_map",
       "save_private_note",
       "undo_private_note_save"
     ]

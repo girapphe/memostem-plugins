@@ -106,6 +106,7 @@ for every Write tool.
 | `get_draft_batch_status` | Signed in | Read | Reports whether submitted drafts are pending, approved, merged, updated, or ignored. |
 | `confirm_knowledge_bundle_selection` | App-only (picker) | Write | After the person's Save click, saves eligible selected cards to My Knowledge and reports confirmed destinations. Models must not call it. |
 | `change_memostem_saved_card` | App-only (save receipt) | Write | After Delete or Add back, moves a card to recoverable Trash or restores it. Models must not call it. |
+| `get_card_browser_map` | App-only (card browser) | Read | Reads topic and tag counts and one page of a selected group inside the browser app. |
 | `search_card_browser` | App-only (card browser) | Read | Searches or pages active approved cards inside the browser app. |
 
 Cards the picker saves directly go to My Knowledge; chat saves and cards that

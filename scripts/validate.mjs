@@ -405,6 +405,7 @@ assert.deepEqual(compatibilityContract, {
     app_only: [
       'change_memostem_saved_card',
       'confirm_knowledge_bundle_selection',
+      'get_card_browser_map',
       'search_card_browser',
     ],
     write_tools: [
@@ -419,7 +420,7 @@ assert.deepEqual(compatibilityContract, {
       'save_private_note',
       'undo_private_note_save',
     ],
-    optional_tools: ['save_private_note', 'undo_private_note_save'],
+    optional_tools: ['get_card_browser_map', 'save_private_note', 'undo_private_note_save'],
   },
   anonymous_tools_scope: 'required_model_visible_discovery_subset',
   anonymous_tools: [
@@ -538,6 +539,7 @@ for (const tool of allKnownTools) {
   if (toolAccess.app_only.includes(tool)) assert.match(cells[2], /App-only/u, `${tool} must be app-only in the access table`);
   else assert.ok(readme.includes(tool) || tool === 'search_card_browser', `README must mention ${tool}`);
 }
+assert.ok(readme.includes('get_card_browser_map'), 'README must mention the app-only card browser topic map');
 assert.ok(readme.includes('search_card_browser'), 'README must mention the app-only card browser search');
 for (const tool of ['suggest_knowledge_context', 'get_card_neighborhood']) {
   assert.ok(proactiveSkillSource.includes(tool), `skill must describe ${tool}`);

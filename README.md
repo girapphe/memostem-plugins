@@ -413,7 +413,7 @@ and [the complete connection and capture guide](docs/mcp.md).
 
 Picker and receipt actions (`confirm_knowledge_bundle_selection`,
 `change_memostem_saved_card`) and the card-browser search
-(`search_card_browser`) are app-only: models never call them. See the
+(`search_card_browser`) and its topic and tag view (`get_card_browser_map`) are app-only: models never call them. See the
 [tool access table](docs/mcp.md#tool-access-reference) for which tools are
 available signed out, signed in, or app-only, and which write.
 
