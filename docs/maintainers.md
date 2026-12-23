@@ -51,12 +51,71 @@ run `npm run skills:sync`. `npm run check`, `scripts/check-versions.mjs` and
 
 ## Unified installer (`cli/`)
 
-`cli/` is the `memostem` npm package behind `npx memostem install`
-(girapphe/memostem#724). It is the only publishable package in this repository;
-the root `package.json` stays `private`. It must stay dependency-free with no
-install scripts, and `npm run check` verifies its endpoint, Codex scopes and
-version against the manifests and contract. Publishing to npm is a separate,
-manual maintainer step (`npm publish` from `cli/`).
+`cli/` is the `memostem` npm package (girapphe/memostem#724). It is the only
+publishable package in this repository; the root `package.json` stays
+`private`. It must stay dependency-free with no install scripts, and
+`npm run check` verifies its endpoint, Codex scopes and version against the
+manifests and contract. Its version follows the release version
+(`npm run version:set` writes `cli/package.json` too).
+
+It is not on npm yet, so user docs show `node cli/bin/memostem.mjs` from a
+checkout. Switch README.md, cli/README.md and docs/mcp.md to `npx memostem`
+only after the first version is live on npm.
+
+### Releasing the CLI to npm
+
+`.github/workflows/publish-cli.yml` publishes on a pushed `cli-v<version>` tag
+(for example `cli-v1.0.0`). Plugin releases use `v<version>` tags and GitHub
+Releases, so the two never trigger each other. Do not create a GitHub Release
+for a `cli-v` tag: the MCP Registry workflow runs on published releases and
+rejects tags that are not `v<version>`.
+
+The workflow uses npm Trusted Publishing (GitHub OIDC, no stored npm token) and
+publishes with provenance. Before publishing it checks the protected
+environment, that the tagged commit is on `main`, that the tag equals
+`cli-v` plus `cli/package.json`'s version, runs `npm run check`, compares the
+packed tarball with the `files` allowlist, and runs the packed CLI with
+`install --dry-run --host all`.
+
+One-time setup, done by a person:
+
+1. **GitHub environment.** In **Settings → Environments**, create
+   `npm-publish` with exactly one **Required reviewer** (a user; leave
+   **Prevent self-review** off), turn off **Allow administrators to bypass
+   configured protection rules**, and under **Deployment branches and tags**
+   allow only one rule: ref type **Tag**, pattern `cli-v[0-9]*.[0-9]*.[0-9]*`.
+   Add the environment variable `NPM_RELEASE_REVIEWER_ID` with that reviewer's
+   numeric GitHub user id. The workflow fails if the environment differs from
+   this policy.
+2. **First publish.** npm can bind a trusted publisher only to a package that
+   already exists, and the name `memostem` is not registered yet. From a clean
+   checkout of `main` at the release commit, signed in to npm with an account
+   that will own the package and has 2FA:
+
+   ```bash
+   cd cli
+   npm pack --dry-run          # 19 files: bin/, src/, skills/, README.md, LICENSE, package.json
+   npm publish --access public
+   ```
+
+   Then in the package's npm **Settings**, add the owning organization or
+   maintainers as needed.
+3. **Trusted publisher.** In the package's npm **Settings → Trusted
+   publishing**, add a GitHub Actions publisher: organization `girapphe`,
+   repository `memostem-plugins`, workflow `publish-cli.yml`, environment
+   `npm-publish`. Then set **Publishing access** to require 2FA and disallow
+   tokens, so only the workflow can publish.
+4. Update the user docs to `npx memostem` (see above).
+
+Every later release:
+
+1. Merge the release (`npm run version:set -- <x.y.z>`) to `main`.
+2. Tag the merge commit and push the tag: `git tag cli-v<x.y.z> && git push
+   origin cli-v<x.y.z>`.
+3. In **Actions**, inspect the run's commit and workflow, then **Review
+   deployments → npm-publish → Approve and deploy**.
+4. Check the version and its provenance on npmjs.com, then run
+   `npx memostem@<x.y.z> install --dry-run --host all`.
 
 ## Scheduled health checks
 

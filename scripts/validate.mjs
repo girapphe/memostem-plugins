@@ -259,7 +259,7 @@ assert.deepEqual(
   'Antigravity mcp_config.json must declare only the canonical remote MemoStem server',
 );
 
-// Unified installer (`npx memostem install`). It is the one publishable npm
+// Unified installer (cli/). It is the one publishable npm
 // package here; the repository root stays private. It must stay
 // dependency-free and agree with the manifests on endpoint, scopes and version.
 const cliManifest = await readJson('cli/package.json');

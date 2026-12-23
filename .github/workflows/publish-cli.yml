@@ -1,0 +1,146 @@
+name: Publish CLI to npm
+
+# Publishes cli/ as the `memostem` npm package with npm Trusted Publishing
+# (GitHub OIDC, no stored npm token) and provenance. Plugin releases use
+# `v<version>` tags; this workflow only reacts to `cli-v<version>` tags, so the
+# two can never trigger each other. See docs/maintainers.md before tagging.
+on:
+  push:
+    tags:
+      - 'cli-v[0-9]+.[0-9]+.[0-9]+'
+
+permissions: {}
+
+concurrency:
+  group: npm-cli-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'girapphe/memostem-plugins' && github.event.created
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Verify publishing environment protections
+        shell: bash
+        env:
+          EXPECTED_REVIEWER_ID: ${{ vars.NPM_RELEASE_REVIEWER_ID }}
+        run: |
+          policy_dir=$(mktemp -d)
+          trap 'rm -rf "$policy_dir"' EXIT
+          environment_url=https://api.github.com/repos/girapphe/memostem-plugins/environments/npm-publish
+
+          read_policy() {
+            local status
+            status=$(curl --fail --silent --show-error --max-time 15 \
+              --header 'Accept: application/vnd.github+json' \
+              --header 'X-GitHub-Api-Version: 2026-03-10' \
+              --dump-header "$policy_dir/headers" --output "$policy_dir/body" \
+              --write-out '%{http_code}' "$1") &&
+              [[ "$status" == 200 ]] &&
+              awk 'tolower($0) ~ /^link:/ { paginated = 1 } END { exit paginated }' "$policy_dir/headers"
+          }
+
+          if [[ "$EXPECTED_REVIEWER_ID" =~ ^[1-9][0-9]*$ ]] &&
+            read_policy "$environment_url" &&
+            jq -se --arg reviewer_id "$EXPECTED_REVIEWER_ID" '
+              def matches_reviewer_rule:
+                .prevent_self_review == false and
+                (.reviewers | type == "array" and length == 1) and
+                (.reviewers[0] | .type == "User" and
+                  (.reviewer.id | type == "number" and tostring == $reviewer_id));
+
+              length == 1 and (.[0] |
+                .name == "npm-publish" and .can_admins_bypass == false and
+                (.deployment_branch_policy | .protected_branches == false and .custom_branch_policies == true) and
+                (.protection_rules | type == "array" and
+                  (map(select(.type == "required_reviewers")) | length == 1 and
+                    (.[0] | matches_reviewer_rule))))
+            ' "$policy_dir/body" >/dev/null &&
+            read_policy "$environment_url/deployment-branch-policies?per_page=100&page=1" &&
+            jq -se '
+              length == 1 and (.[0] | .total_count == 1 and
+                (.branch_policies | type == "array" and length == 1 and
+                  (.[0] | .type == "tag" and .name == "cli-v[0-9]*.[0-9]*.[0-9]*")))
+            ' "$policy_dir/body" >/dev/null; then
+            exit 0
+          fi
+
+          echo 'Could not verify the exact publishing policy. See docs/maintainers.md.' >&2
+          exit 1
+
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+
+      - name: Validate the repository
+        run: npm run check
+
+      - name: Validate release tag and pack
+        id: pack
+        shell: bash
+        working-directory: cli
+        run: |
+          git merge-base --is-ancestor HEAD origin/main || {
+            echo 'The release commit must be on main.' >&2
+            exit 1
+          }
+
+          # shellcheck disable=SC2016 # the single-quoted program is JavaScript
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const { name, version, private: isPrivate } = JSON.parse(readFileSync("package.json", "utf8"));
+            if (name !== "memostem" || isPrivate) throw new Error("Expected the public memostem package.");
+            if (!/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.test(version) ||
+                process.env.GITHUB_REF !== `refs/tags/cli-v${version}`) {
+              throw new Error("The release tag must be cli-v plus the stable version in cli/package.json.");
+            }
+          '
+
+          # npm Trusted Publishing needs npm 11.5.1 or later.
+          # shellcheck disable=SC2016
+          node -e '
+            const [a, b, c] = process.argv[1].split(".").map(Number);
+            if (a < 11 || (a === 11 && (b < 5 || (b === 5 && c < 1)))) {
+              console.error(`npm ${process.argv[1]} is too old for trusted publishing`);
+              process.exit(1);
+            }
+          ' "$(npm --version)"
+
+          pack_dir=$(mktemp -d "$RUNNER_TEMP/npm-pack.XXXXXXXX")
+          npm pack --ignore-scripts --pack-destination "$pack_dir"
+          tarball="$pack_dir/memostem-${GITHUB_REF#refs/tags/cli-v}.tgz"
+
+          # The tarball must hold exactly the files allowlist, nothing else.
+          git ls-files -- LICENSE README.md package.json bin/ src/ skills/ |
+            sed 's|^|package/|' | LC_ALL=C sort > "$pack_dir/expected.txt"
+          tar -tzf "$tarball" | LC_ALL=C sort > "$pack_dir/actual.txt"
+          diff -u "$pack_dir/expected.txt" "$pack_dir/actual.txt"
+          tar -xOzf "$tarball" package/package.json | cmp package.json -
+
+          echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke-test the packed tarball
+        shell: bash
+        env:
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+        run: |
+          smoke=$(mktemp -d "$RUNNER_TEMP/npm-smoke.XXXXXXXX")
+          npm install --prefix "$smoke" --ignore-scripts --no-audit --no-fund "$TARBALL"
+          HOME="$smoke/home" "$smoke/node_modules/.bin/memostem" install --dry-run --host all
+
+      - name: Publish verified tarball
+        env:
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+        run: npm publish "$TARBALL" --access public --ignore-scripts --provenance
