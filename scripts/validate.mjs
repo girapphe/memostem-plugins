@@ -6,7 +6,7 @@ import os from 'node:os';
 import { assertPortalStage, stagePortalPackage } from './lib/portal-package.mjs';
 import { secretPatterns } from './lib/secret-patterns.mjs';
 import { findSkillDrift, skillCopies } from './lib/skill-copies.mjs';
-import { findVersionMismatches, readManifestVersions } from './lib/versions.mjs';
+import { cliVersionFollowsRelease, findVersionMismatches, readManifestVersions } from './lib/versions.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pluginRoot = path.join(root, 'plugins', 'memostem');
@@ -265,7 +265,10 @@ assert.deepEqual(
 const cliManifest = await readJson('cli/package.json');
 assert.equal(packageManifest.private, true, 'root package.json must stay private');
 assert.equal(cliManifest.name, 'memostem');
-assert.equal(cliManifest.version, releaseVersion, 'CLI package version must match the release version');
+assert.ok(
+  cliVersionFollowsRelease(cliManifest.version, releaseVersion),
+  `CLI package version ${cliManifest.version} must keep release ${releaseVersion}'s major.minor with an equal or higher patch`,
+);
 assert.equal(Object.hasOwn(cliManifest, 'private'), false, 'the CLI package is publishable');
 assert.equal(cliManifest.type, 'module');
 assert.equal(cliManifest.license, 'MIT');

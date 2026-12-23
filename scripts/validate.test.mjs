@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { checkMcpDiscovery } from './check-mcp-discovery.mjs';
 import { assertPortalManifest, assertPortalStage, stagePortalPackage } from './lib/portal-package.mjs';
 import { findSkillDrift, skillCopies, syncSkillCopies } from './lib/skill-copies.mjs';
+import { cliVersionFollowsRelease, nextCliVersion } from './lib/versions.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -639,11 +640,30 @@ test('Antigravity plugin rejects unknown fields, extra files and MCP drift', asy
   });
 });
 
+test('the CLI may ship its own patch releases but not leave the release major.minor', () => {
+  for (const [cli, release, expected] of [
+    ['1.0.0', '1.0.0', true],
+    ['1.0.1', '1.0.0', true],
+    ['1.0.0', '1.0.1', false],
+    ['1.1.0', '1.0.0', false],
+    ['2.0.0', '1.0.0', false],
+    ['1.0.1-rc.1', '1.0.0', false],
+  ]) {
+    assert.equal(cliVersionFollowsRelease(cli, release), expected, `${cli} vs ${release}`);
+  }
+  assert.equal(nextCliVersion('1.0.1', '1.0.0'), '1.0.1');
+  assert.equal(nextCliVersion('1.0.1', '1.0.1'), '1.0.1');
+  assert.equal(nextCliVersion('1.0.1', '1.0.2'), '1.0.2');
+  assert.equal(nextCliVersion('1.0.3', '1.1.0'), '1.1.0');
+});
+
 test('CLI package stays dependency-free, publishable and aligned with the contract', async (t) => {
   const cases = [
     ['dependency', 'cli/package.json', (m) => { m.dependencies = { chalk: '^5.0.0' }; }, /must not declare dependencies/u],
     ['postinstall', 'cli/package.json', (m) => { m.scripts.postinstall = 'node x.mjs'; }, /must not declare scripts\.postinstall/u],
-    ['version', 'cli/package.json', (m) => { m.version = '9.9.9'; }, /9\.9\.9/u],
+    ['version major', 'cli/package.json', (m) => { m.version = '9.9.9'; }, /CLI package version 9\.9\.9/u],
+    ['version minor', 'cli/package.json', (m) => { m.version = m.version.replace(/\.(\d+)\.\d+$/u, (_, minor) => `.${Number(minor) + 1}.0`); }, /CLI package version/u],
+    ['version prerelease', 'cli/package.json', (m) => { m.version = `${m.version}-rc.1`; }, /CLI package version/u],
     ['bin', 'cli/package.json', (m) => { m.bin = { other: './bin/memostem.mjs' }; }, /bin/u],
     ['private root', 'package.json', (m) => { delete m.private; }, /root package\.json must stay private/u],
   ];
