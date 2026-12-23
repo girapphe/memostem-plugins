@@ -55,8 +55,17 @@ run `npm run skills:sync`. `npm run check`, `scripts/check-versions.mjs` and
 publishable package in this repository; the root `package.json` stays
 `private`. It must stay dependency-free with no install scripts, and
 `npm run check` verifies its endpoint, Codex scopes and version against the
-manifests and contract. Its version follows the release version
-(`npm run version:set` writes `cli/package.json` too).
+manifests and contract.
+
+The CLI version follows the release version but may run ahead by patch
+releases: it must keep the release's major.minor, with a patch equal to or
+above the release patch (CLI 1.0.1 with plugins at 1.0.0 is valid; 1.1.0 or
+0.9.9 is not). This lets a CLI-only fix ship without bumping the plugin
+manifests. `npm run version:set -- <x.y.z>` sets the CLI to the release
+version unless the CLI already has a later patch of the same major.minor, so
+it never moves the CLI backwards. The CLI installs the plugins from `main`
+(marketplace, Codex `--ref main`, Antigravity tree URL), not from a version
+or tag, so a CLI patch installs whatever plugin version `main` carries.
 
 `memostem@1.0.0` is on npm, published manually, and user docs show
 `npx memostem`. To try unreleased changes, run `node cli/bin/memostem.mjs`
@@ -77,8 +86,9 @@ environment, that the tagged commit is on `main`, that the tag equals
 packed tarball with the `files` allowlist, and runs the packed CLI with
 `install --dry-run --host all`.
 
-One-time setup, done by a person. Steps 1 and 2 are done; step 3 is in
-progress, and until it is done the workflow cannot publish:
+One-time setup, done by a person. Steps 1 and 2 are done. In step 3 the
+publisher connection is saved and npm shows it as pending validation until the
+workflow's first publish; **Publishing access** has not been tightened yet:
 
 1. **GitHub environment.** In **Settings → Environments**, create
    `npm-publish` with exactly one **Required reviewer** (a user; leave
@@ -94,12 +104,14 @@ progress, and until it is done the workflow cannot publish:
 3. **Trusted publisher.** In the package's npm **Settings → Trusted
    publishing**, add a GitHub Actions publisher: organization `girapphe`,
    repository `memostem-plugins`, workflow `publish-cli.yml`, environment
-   `npm-publish`. Then set **Publishing access** to require 2FA and disallow
-   tokens, so only the workflow can publish.
+   `npm-publish`. After the first workflow publish succeeds, set **Publishing
+   access** to require 2FA and disallow tokens, so only the workflow can
+   publish.
 
 Every later release:
 
-1. Merge the release (`npm run version:set -- <x.y.z>`) to `main`.
+1. Merge the version change to `main`: `npm run version:set -- <x.y.z>` for a
+   full release, or only `cli/package.json`'s version for a CLI-only patch.
 2. Tag the merge commit and push the tag: `git tag cli-v<x.y.z> && git push
    origin cli-v<x.y.z>`.
 3. In **Actions**, inspect the run's commit and workflow, then **Review
@@ -120,8 +132,9 @@ These need the network, so they are not part of pull request CI.
 - Bump the release version everywhere with `npm run version:set -- <x.y.z>`.
   `npm run check` fails if any manifest disagrees (`server.json`, `package.json`,
   `gemini-extension.json`, the Claude marketplace and plugin manifests, the
-  Codex, Cursor and Antigravity plugin manifests, and `cli/package.json`).
-  `docs/demos` is excluded.
+  Codex, Cursor and Antigravity plugin manifests). `cli/package.json` follows
+  the rule in [Unified installer](#unified-installer-cli). `docs/demos` is
+  excluded.
 - Remote server metadata is published from `server.json` to the official MCP
   Registry when a GitHub Release is published. The workflow refuses a release
   whose tag is not `v<version>` for **every** manifest. Manual runs are limited

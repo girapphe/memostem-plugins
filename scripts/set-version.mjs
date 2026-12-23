@@ -3,10 +3,11 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findSkillDrift } from './lib/skill-copies.mjs';
-import { versionSources } from './lib/versions.mjs';
+import { CLI_PACKAGE, nextCliVersion, versionSources } from './lib/versions.mjs';
 
 // Usage: npm run version:set -- 0.7.0
-// Writes one release version into every manifest; `npm run check` verifies it.
+// Writes one release version into every manifest and moves the CLI up to it;
+// `npm run check` verifies the result.
 // A release must not ship drifted host skills, so the copies are checked first.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const version = process.argv[2];
@@ -22,7 +23,6 @@ const targets = [
   ['plugins/hosts/codex/.codex-plugin/plugin.json', (m) => { m.version = version; }],
   ['plugins/hosts/cursor/.cursor-plugin/plugin.json', (m) => { m.version = version; }],
   ['plugins/hosts/antigravity/.antigravity-plugin/plugin.json', (m) => { m.version = version; }],
-  ['cli/package.json', (m) => { m.version = version; }],
   ['.claude-plugin/marketplace.json', (m) => { m.plugins[0].version = version; }],
 ];
 // Every manifest the version checker reads must also be written here.
@@ -38,3 +38,10 @@ for (const [file, update] of targets) {
   await writeFile(filePath, `${JSON.stringify(manifest, null, 2)}\n`);
   console.log(`${file} -> ${version}`);
 }
+
+// The CLI keeps a later patch it already shipped for this major.minor.
+const cliPath = path.join(root, CLI_PACKAGE);
+const cliManifest = JSON.parse(await readFile(cliPath, 'utf8'));
+cliManifest.version = nextCliVersion(cliManifest.version, version);
+await writeFile(cliPath, `${JSON.stringify(cliManifest, null, 2)}\n`);
+console.log(`${CLI_PACKAGE} -> ${cliManifest.version}`);
