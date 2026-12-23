@@ -413,9 +413,12 @@ and [the complete connection and capture guide](docs/mcp.md).
 
 Picker and receipt actions (`confirm_knowledge_bundle_selection`,
 `change_memostem_saved_card`) and the card-browser search
-(`search_card_browser`) and its topic and tag view (`get_card_browser_map`) are app-only: models never call them. See the
-[tool access table](docs/mcp.md#tool-access-reference) for which tools are
-available signed out, signed in, or app-only, and which write.
+(`search_card_browser`) and its topic and tag view (`get_card_browser_map`)
+are app-only: models never call them. So are the MemoStem Knowledge app's
+reading tools and its card actions, which need the separate
+`knowledge:items:write` permission and the person's click. See the [tool
+access table](docs/mcp.md#tool-access-reference) for which tools are available
+signed out, signed in, or app-only, and which write.
 
 ## Included skills
 

@@ -148,12 +148,27 @@
       "undo_private_note_save"
     ],
     "app_only": [
+      "app_delete_card",
+      "app_rate_card",
+      "app_restore_card",
+      "app_set_card_favorite",
+      "app_update_card",
       "change_memostem_saved_card",
       "confirm_knowledge_bundle_selection",
       "get_card_browser_map",
+      "get_knowledge_app_explorer",
+      "get_knowledge_app_messages",
+      "get_knowledge_app_page",
+      "get_knowledge_write_access",
+      "request_knowledge_write_access",
       "search_card_browser"
     ],
     "write_tools": [
+      "app_delete_card",
+      "app_rate_card",
+      "app_restore_card",
+      "app_set_card_favorite",
+      "app_update_card",
       "change_memostem_saved_card",
       "claim_guest_knowledge_workspace",
       "confirm_knowledge_bundle_selection",
@@ -161,12 +176,23 @@
       "create_knowledge_bundle_drafts",
       "get_topic_context",
       "refresh_guest_knowledge_shelf_link",
+      "request_knowledge_write_access",
       "save_guest_knowledge_bundles",
       "save_private_note",
       "undo_private_note_save"
     ],
     "optional_tools": [
+      "app_delete_card",
+      "app_rate_card",
+      "app_restore_card",
+      "app_set_card_favorite",
+      "app_update_card",
       "get_card_browser_map",
+      "get_knowledge_app_explorer",
+      "get_knowledge_app_messages",
+      "get_knowledge_app_page",
+      "get_knowledge_write_access",
+      "request_knowledge_write_access",
       "save_private_note",
       "undo_private_note_save"
     ]
