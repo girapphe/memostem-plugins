@@ -77,6 +77,7 @@ test('without --host only detected hosts are planned', async (t) => {
   assert.equal(await main(['install', '--dry-run'], ctx), 0);
   assert.match(ctx.stdout.text, /Gemini CLI \[gemini\]/u);
   assert.match(ctx.stdout.text, /DeepSeek Harness \(dsh\) \[dsh\]/u);
+  assert.match(ctx.stdout.text, /The MemoStem dsh plugin authenticates with a token, not OAuth\./u);
   assert.doesNotMatch(ctx.stdout.text, /Claude Code \[claude\]/u);
 });
 

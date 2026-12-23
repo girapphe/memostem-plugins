@@ -401,10 +401,9 @@ Grok Build, Grok Bot and Cursor read the same plugin package; see
 
 ## Secondary coding channels
 
-`node cli/bin/memostem.mjs install`, run from a checkout (the
-[unified installer](../cli/README.md)), detects the hosts below and runs these
-same steps. It prints the plan first, `--dry-run` stops there, and it never
-asks for, reads or prints a token.
+`npx memostem install` (the [unified installer](../cli/README.md)) detects the
+hosts below and runs these same steps. It prints the plan first, `--dry-run`
+stops there, and it never asks for, reads or prints a token.
 
 ### Grok Build, Cursor, and Grok Bot
 
@@ -505,8 +504,9 @@ dsh plugin --profile web add @girapphe/dsh-plugin-memostem
 ```
 
 The plugin registers the MemoStem MCP server and the `memostem` skill in the
-`web` profile. dsh has no OAuth flow, so it authenticates with a personal
-MemoStem MCP token:
+`web` profile. It authenticates with a personal MemoStem MCP token, not OAuth:
+dsh 0.2 has no OAuth sign-in for MCP servers, and the plugin does not use the
+one dsh 0.3 adds. To set it up:
 
 1. Open [MemoStem Settings](https://www.memostem.com/settings) → AI connections →
    Developer advanced settings, and create a token with only the scopes you
