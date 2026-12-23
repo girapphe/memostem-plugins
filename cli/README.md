@@ -3,15 +3,16 @@
 Install [MemoStem](https://www.memostem.com/plugins) into the AI coding hosts on
 this machine with one command. Node.js 22 or later, no dependencies.
 
-The npm release is pending. Until it is published, run it from a checkout of
-[girapphe/memostem-plugins](https://github.com/girapphe/memostem-plugins) with
-`node cli/bin/memostem.mjs` in place of `npx memostem`.
+It is not published to npm yet. Run it from a checkout of
+[girapphe/memostem-plugins](https://github.com/girapphe/memostem-plugins):
 
 ```bash
-npx memostem status                           # which supported hosts are installed
-npx memostem install --dry-run                # print the plan; run and write nothing
-npx memostem install                          # print the plan, confirm, then apply
-npx memostem install --host codex,grok --yes  # selected hosts, no prompt
+git clone https://github.com/girapphe/memostem-plugins.git
+cd memostem-plugins
+node cli/bin/memostem.mjs status                           # which hosts are installed
+node cli/bin/memostem.mjs install --dry-run                # print the plan; run and write nothing
+node cli/bin/memostem.mjs install                          # print the plan, confirm, apply
+node cli/bin/memostem.mjs install --host codex,grok --yes  # selected hosts, no prompt
 ```
 
 Without `--host`, `install` targets every detected host. `--host` takes a
@@ -47,6 +48,13 @@ Detection looks for the host commands on `PATH` (`claude`, `codex`, `agy`,
   is not the MemoStem skill is not replaced.
 - Config files are written through a temporary file and a rename, keeping their
   permissions.
+
+## Removing MemoStem
+
+The installer has no uninstall command. Remove MemoStem with each host's own
+command (for Claude Code and Codex, see
+[Update or remove](https://github.com/girapphe/memostem-plugins#update-or-remove)),
+or delete the `memostem` entry from `~/.cursor/mcp.json` or OpenCode's config.
 
 ## Exit codes
 

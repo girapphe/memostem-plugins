@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { lstat, mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
-import { main } from '../src/cli.mjs';
+import { defaultContext, main } from '../src/cli.mjs';
 import { MCP_URL } from '../src/constants.mjs';
 import { fakeSecret, makeContext, makeSandbox, skillSource } from './helpers.mjs';
 
@@ -213,6 +213,36 @@ test('OpenCode honours XDG_CONFIG_HOME and never replaces a foreign skill folder
   assert.match(ctx.stdout.text, /warning OpenCode/u);
 });
 
+test('home and config paths with spaces are planned and written as given', async (t) => {
+  const sandbox = await makeSandbox(t);
+  const home = path.join(sandbox.root, 'My Home', 'with spaces');
+  await mkdir(home, { recursive: true });
+  const ctx = makeContext(sandbox, { homedir: home });
+  assert.equal(await main(['install', '--dry-run', '--host', 'cursor,opencode'], ctx), 0);
+  assert.ok(ctx.stdout.text.includes(`create ${path.join(home, '.cursor', 'mcp.json')}`));
+  assert.ok(ctx.stdout.text.includes(`install the memostem skill to ${path.join(home, '.config', 'opencode', 'skills', 'memostem')}`));
+
+  const applied = makeContext(sandbox, { homedir: home });
+  assert.equal(await main(['install', '-y', '--host', 'cursor,opencode'], applied), 0);
+  assert.deepEqual(JSON.parse(await readFile(path.join(home, '.cursor', 'mcp.json'), 'utf8')), { mcpServers: { memostem: { url: MCP_URL } } });
+  assert.deepEqual(
+    await listTree(path.join(home, '.config', 'opencode', 'skills', 'memostem')),
+    await listTree(skillSource),
+  );
+});
+
+test('an OpenCode config that is not plain JSON still gets the add command', async (t) => {
+  const sandbox = await makeSandbox(t);
+  const configFile = path.join(sandbox.home, '.config', 'opencode', 'opencode.jsonc');
+  await mkdir(path.dirname(configFile), { recursive: true });
+  // JSONC: the installer cannot parse it, so OpenCode itself applies the change.
+  await writeFile(configFile, '{\n  // comment\n  "mcp": {}\n}\n');
+  const ctx = makeContext(sandbox);
+  assert.equal(await main(['install', '-y', '--host', 'opencode'], ctx), 0);
+  assert.deepEqual(ctx.runs, expectedCommands.opencode);
+  assert.equal(await readFile(configFile, 'utf8'), '{\n  // comment\n  "mcp": {}\n}\n');
+});
+
 test('a failing required command stops that host, continues the others, and exits 1', async (t) => {
   const sandbox = await makeSandbox(t);
   const ctx = makeContext(sandbox, {
@@ -291,4 +321,13 @@ test('the only interactive question is a yes/no confirmation', async () => {
   assert.equal((all.match(/\.question\(/gu) ?? []).length, 1);
   assert.doesNotMatch(all, /process\.env\.[A-Z_]*(TOKEN|SECRET|KEY)/u);
   assert.doesNotMatch(all, /console\.(log|error|warn)/u);
+});
+
+test('the real runner reports exit codes and a missing command without a shell', async () => {
+  const { run } = defaultContext();
+  assert.deepEqual(await run(process.execPath, ['-e', 'process.exit(0)']), { status: 0, signal: null });
+  assert.equal((await run(process.execPath, ['-e', 'process.exit(3)'])).status, 3);
+  const missing = await run('memostem-test-command-that-does-not-exist', []);
+  assert.equal(missing.status, null);
+  assert.equal(missing.error.code, 'ENOENT');
 });

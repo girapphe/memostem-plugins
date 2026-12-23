@@ -401,10 +401,10 @@ Grok Build, Grok Bot and Cursor read the same plugin package; see
 
 ## Secondary coding channels
 
-`npx memostem install` (the [unified installer](../cli/README.md); until its npm
-release, `node cli/bin/memostem.mjs install` from a checkout) detects the
-hosts below and runs these same steps. It prints the plan first, `--dry-run`
-stops there, and it never asks for, reads or prints a token.
+`node cli/bin/memostem.mjs install`, run from a checkout (the
+[unified installer](../cli/README.md)), detects the hosts below and runs these
+same steps. It prints the plan first, `--dry-run` stops there, and it never
+asks for, reads or prints a token.
 
 ### Grok Build, Cursor, and Grok Bot
 
