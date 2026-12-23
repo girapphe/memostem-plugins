@@ -416,7 +416,8 @@ Picker and receipt actions (`confirm_knowledge_bundle_selection`,
 (`search_card_browser`) and its topic and tag view (`get_card_browser_map`)
 are app-only: models never call them. So are the MemoStem Knowledge app's
 reading tools and its card actions, which need the separate
-`knowledge:items:write` permission and the person's click. See the [tool
+`knowledge:items:write` permission and the person's click. Its private note tools need the separate
+`knowledge:notes:manage` permission; models never read notes through them. See the [tool
 access table](docs/mcp.md#tool-access-reference) for which tools are available
 signed out, signed in, or app-only, and which write.
 
