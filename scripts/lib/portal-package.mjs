@@ -18,6 +18,10 @@ export const portalForbiddenNames = ['hooks', '.app.json', '.claude-plugin', '.c
 // the native manifests stay the same for every other channel.
 const portalInterfacePath = 'contracts/openai-portal-interface.json';
 const portalLogoPath = 'assets/logo-mark.png';
+// The MCP URL already registered for the portal listing. The portal rejects a
+// ZIP that declares another one, so this intentionally differs from the
+// endpoint in the host manifests.
+const portalMcpUrl = 'https://www.memostem.com/api/mcp';
 const forbiddenManifestKeys = ['clientSecret', 'test_credentials', 'reviewer_instructions'];
 
 async function readJson(file) {
@@ -58,13 +62,12 @@ export async function buildPortalManifest(root, { name } = {}) {
 }
 
 // An existing portal listing rejects a ZIP that omits its MCP declaration, so
-// `--with-mcp-json` ships the portable config. It is generated from the inline
-// MCP declaration in the Codex manifest and is never committed as a second copy.
-export async function buildPortalMcpJson(root) {
-  const codex = await readJson(path.join(root, 'plugins/hosts/codex/.codex-plugin/plugin.json'));
+// `--with-mcp-json` ships the portable config. It is generated at build time with
+// the listing's registered URL and is never committed as a file.
+export function buildPortalMcpJson() {
   return {
     $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
-    mcpServers: { memostem: { type: 'streamable-http', url: codex.mcpServers.memostem.url } },
+    mcpServers: { memostem: { type: 'streamable-http', url: portalMcpUrl } },
   };
 }
 
@@ -81,7 +84,7 @@ export async function stagePortalPackage(root, stageDir, { name, withMcpJson = f
   await mkdir(path.join(stageDir, 'assets'), { recursive: true });
   await cp(path.join(root, portalLogoPath), path.join(stageDir, 'assets', path.basename(portalLogoPath)));
   if (withMcpJson) {
-    await writeFile(path.join(stageDir, 'mcp.json'), `${JSON.stringify(await buildPortalMcpJson(root), null, 2)}\n`);
+    await writeFile(path.join(stageDir, 'mcp.json'), `${JSON.stringify(buildPortalMcpJson(), null, 2)}\n`);
   }
   await writeFile(
     path.join(stageDir, 'plugin.json'),
@@ -145,7 +148,7 @@ export async function assertPortalStage(root, stageDir, packageVersion, { name, 
   if (withMcpJson) {
     assert.deepEqual(
       await readJson(path.join(stageDir, 'mcp.json')),
-      await buildPortalMcpJson(root),
+      buildPortalMcpJson(),
       'portal mcp.json must equal the generated MCP declaration',
     );
   }
