@@ -10,9 +10,12 @@ The OpenAI plugin portal package is a ZIP built by
 the repository root, and a generated
 root `plugin.json`; no hooks and no `.app.json`). The MCP server is connected
 separately in the portal (**With MCP**, **Universal**, URL
-`https://mcp.memostem.com/mcp`). A new version of an existing listing must keep
-its MCP declaration: pass `--name=<portal package name>` and `--with-mcp-json`
-to add the generated root `mcp.json`.
+`https://www.memostem.com/api/mcp`). A new version of an existing listing must
+keep its MCP declaration: pass `--name=<portal package name>` and
+`--with-mcp-json` to add the generated root `mcp.json`. That file declares the
+same `https://www.memostem.com/api/mcp`, the URL already registered for the
+listing; the portal rejects another one. The host manifests and other channels
+use `https://mcp.memostem.com/mcp`, so do not copy either URL over the other.
 
 ## Validate locally
 
