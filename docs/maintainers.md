@@ -76,7 +76,7 @@ To try unreleased changes, run `node cli/bin/memostem.mjs` from a checkout.
 ### Releasing the CLI to npm
 
 `.github/workflows/publish-cli.yml` publishes on a pushed `cli-v<version>` tag
-(for example `cli-v1.0.0`). Plugin releases use `v<version>` tags and GitHub
+(for example `cli-v1.0.1`). Plugin releases use `v<version>` tags and GitHub
 Releases, so the two never trigger each other. Do not create a GitHub Release
 for a `cli-v` tag: the MCP Registry workflow runs on published releases and
 rejects tags that are not `v<version>`.
@@ -88,30 +88,59 @@ environment, that the tagged commit is on `main`, that the tag equals
 packed tarball with the `files` allowlist, and runs the packed CLI with
 `install --dry-run --host all`.
 
-One-time setup, done by a person. All three steps are done; they are kept here
-in case the package or environment must be set up again:
+#### First release and publisher setup
 
-1. **GitHub environment.** In **Settings → Environments**, create
-   `npm-publish` with exactly one **Required reviewer** (a user; leave
-   **Prevent self-review** off), turn off **Allow administrators to bypass
-   configured protection rules**, and under **Deployment branches and tags**
-   allow only one rule: ref type **Tag**, pattern `cli-v[0-9]*.[0-9]*.[0-9]*`.
-   Add the environment variable `NPM_RELEASE_REVIEWER_ID` with that reviewer's
-   numeric GitHub user id. The workflow fails if the environment differs from
-   this policy.
-2. **First publish.** npm can bind a trusted publisher only to a package that
-   already exists, so the first version (`memostem@1.0.0`) was published
-   manually from `cli/` with `npm publish --access public` by a 2FA account.
-   Every later version is published by the workflow.
-3. **Trusted publisher.** In the package's npm **Settings → Trusted
-   publishing**, add a GitHub Actions publisher: organization `girapphe`,
-   repository `memostem-plugins`, workflow `publish-cli.yml`, environment
-   `npm-publish`. **Publishing access** is set to **Require two-factor
-   authentication and disallow bypass 2FA tokens**, so a version is published
-   either by the workflow or by a maintainer completing 2FA, never by a stored
-   token.
+A person does this, once. It is complete for `memostem`: 1.0.0 was published
+manually and 1.0.1 was the first workflow publish. It is kept for setting up the
+package or publisher again. The order matters:
 
-Every later release:
+- npm can
+  [configure a trusted publisher](https://docs.npmjs.com/cli/v11/commands/npm-trust/#prerequisites)
+  only for a package that already exists.
+- A name and version
+  [can never be published twice](https://docs.npmjs.com/cli/v11/commands/npm-publish/#description),
+  so the workflow cannot republish a manually published version. After a manual
+  1.0.0, do not push `cli-v1.0.0` to publish it again.
+- A new trusted publisher configuration
+  [expires](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry)
+  unless its first successful publish happens within 2 days.
+
+**Prerequisite: the GitHub environment.** Before adding the trusted publisher,
+in **Settings → Environments**, create `npm-publish` with exactly one
+**Required reviewer** (a user; leave **Prevent self-review** off), turn off
+**Allow administrators to bypass configured protection rules**, and under
+**Deployment branches and tags** allow only one rule: ref type **Tag**, pattern
+`cli-v[0-9]*.[0-9]*.[0-9]*`. Add the environment variable
+`NPM_RELEASE_REVIEWER_ID` with that reviewer's numeric GitHub user id. The
+workflow fails if the environment differs from this policy.
+
+1. **Publish 1.0.0 manually.** From `cli/`, run `npm publish --access public`
+   with a 2FA account. This version has no OIDC provenance. Skip this step if
+   the package already exists on npm.
+2. **Prepare a new version.** Raise the version as in step 1 of
+   [Every later release](#every-later-release) and merge it to `main`. Do not
+   add the trusted publisher yet.
+3. **Add the trusted publisher and publish, within 2 days.** Start only when you
+   and the required reviewer are ready to release. In the package's npm
+   **Settings → Trusted publishing**, add a GitHub Actions publisher:
+   organization `girapphe`, repository `memostem-plugins`, workflow
+   `publish-cli.yml`, environment `npm-publish`. Under **Allowed actions**,
+   select `npm publish`: the workflow publishes directly, and a new
+   configuration otherwise allows only `npm stage publish`. Then tag the new
+   version and approve the run (steps 2 and 3 of
+   [Every later release](#every-later-release)). The approval and a successful
+   publish must both fit in the 2 days. If the configuration expires, delete it,
+   create a new one, and re-run the failed workflow run.
+4. **Confirm provenance.** Check on npmjs.com that the new version shows
+   provenance, and run the command in step 4 of
+   [Every later release](#every-later-release). Then set **Publishing access**
+   to **Require two-factor authentication and disallow bypass 2FA tokens**, so a
+   version is published either by the workflow or by a maintainer completing
+   2FA, never by a token that bypasses 2FA.
+5. **Switch user docs to `npx memostem`.** Do this only after step 4; until
+   then, user docs must not point to it.
+
+#### Every later release
 
 1. Merge the version change to `main`: `npm run version:set -- <x.y.z>` for a
    full release, or only `cli/package.json`'s version for a CLI-only patch.
