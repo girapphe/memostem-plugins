@@ -33,7 +33,7 @@ jobs:
             --no-progress --max-retries 3 --retry-wait-time 5 --timeout 30
             --accept 200..=299,403,429
             --exclude '^mailto:'
-            README.md docs/mcp.md docs/maintainers.md SECURITY.md
+            README.md cli/README.md GEMINI.md docs/mcp.md docs/maintainers.md docs/demos/README.md SECURITY.md
           fail: true
 
   mcp-discovery:

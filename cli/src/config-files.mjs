@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { MCP_URL, SERVER_NAME } from './constants.mjs';
 
 function isPlainObject(value) {
@@ -50,6 +51,27 @@ export function planMcpServersMerge(text) {
   return { status: 'add', next: { ...data, mcpServers: { ...servers, [SERVER_NAME]: entry } } };
 }
 
+// Reads a Cursor-style config file and plans the merge, turning filesystem
+// hazards (dangling symlinks, directories) into explicit `invalid` results so
+// both `--dry-run` and execution report them accurately without aborting other hosts.
+export async function inspectMcpServersFile(file, ctx) {
+  let text;
+  try {
+    text = await ctx.fs.readFile(file, 'utf8');
+  } catch (error) {
+    if (error?.code === 'ENOENT') {
+      const link = await ctx.fs.lstat(file).catch(() => null);
+      if (link?.isSymbolicLink()) return { status: 'invalid', reason: 'it is a symlink to a missing file' };
+      text = null;
+    } else if (error?.code === 'EISDIR') {
+      return { status: 'invalid', reason: 'it is a directory, not a file' };
+    } else {
+      throw error;
+    }
+  }
+  return planMcpServersMerge(text);
+}
+
 // A symlinked config (for example one managed in a dotfiles repository) is
 // updated at its target so the link keeps working; a link to a missing file is
 // refused rather than replaced by a regular file.
@@ -82,7 +104,7 @@ export async function writeJsonAtomic(file, data, ctx) {
   } catch {
     // New file: owner-only by default.
   }
-  const temporary = `${target}.memostem-${process.pid}.tmp`;
+  const temporary = `${target}.memostem-${process.pid}-${randomBytes(6).toString('hex')}.tmp`;
   await ctx.fs.writeFile(temporary, `${JSON.stringify(data, null, 2)}\n`, { mode });
   try {
     await ctx.fs.rename(temporary, target);
@@ -108,15 +130,21 @@ export function opencodeHasServer(text) {
 }
 
 // A skill directory may be replaced only when it is missing or already holds
-// the MemoStem skill; anything else named "memostem" belongs to the user.
+// the MemoStem skill as a regular directory; symlinks, files, and anything
+// else named "memostem" belong to the user and are left untouched.
 export async function skillTargetState(dest, ctx) {
+  let stats;
   try {
-    await ctx.fs.stat(dest);
+    stats = await ctx.fs.lstat(dest);
   } catch (error) {
     if (error?.code === 'ENOENT') return 'install';
     throw error;
   }
-  const skill = await readTextIfExists(ctx.path.join(dest, 'SKILL.md'), ctx);
+  if (stats.isSymbolicLink() || !stats.isDirectory()) return 'conflict';
+  const skillFile = ctx.path.join(dest, 'SKILL.md');
+  const skillStats = await ctx.fs.lstat(skillFile).catch(() => null);
+  if (!skillStats?.isFile()) return 'conflict';
+  const skill = await readTextIfExists(skillFile, ctx);
   if (skill !== null && /^name:\s*["']?memostem["']?\s*$/mu.test(skill)) return 'update';
   return 'conflict';
 }

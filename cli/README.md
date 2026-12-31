@@ -23,13 +23,13 @@ after printing the plan.
 
 | Host | `--host` | Actions |
 | --- | --- | --- |
-| Claude Code | `claude` | `claude plugin marketplace add girapphe/memostem-plugins`, `claude plugin install memostem@memostem` |
+| Claude Code | `claude` (`claude-code`) | `claude plugin marketplace add girapphe/memostem-plugins`, `claude plugin install memostem@memostem` |
 | Codex | `codex` | `codex plugin marketplace add girapphe/memostem-plugins --ref main`, `codex plugin add memostem@memostem`, `codex mcp login memostem --scopes knowledge:drafts:create,knowledge:context:read,knowledge:drafts:status` |
 | Antigravity | `antigravity` (`agy`) | `agy plugin install https://github.com/girapphe/memostem-plugins/tree/main/plugins/hosts/antigravity` |
-| Gemini CLI | `gemini` | `gemini extensions install https://github.com/girapphe/memostem-plugins` |
+| Gemini CLI | `gemini` (`gemini-cli`) | `gemini extensions install https://github.com/girapphe/memostem-plugins` |
 | Grok Build / Cursor | `cursor` (`grok`, `grok-build`, `grok-bot`) | Adds `mcpServers.memostem` to `~/.cursor/mcp.json`, keeping every other entry, and prints the one-click deep link and skill guidance |
 | OpenCode | `opencode` | `opencode mcp add memostem --url https://mcp.memostem.com/mcp --global` (skipped when already configured), copies the skill to `~/.config/opencode/skills/memostem`, then tells you to run `opencode mcp auth memostem` |
-| DeepSeek Harness | `dsh` | `dsh plugin --profile web add @girapphe/dsh-plugin-memostem`, then points you to [MemoStem Settings](https://www.memostem.com/settings) to create the `MEMOSTEM_MCP_TOKEN` credential yourself |
+| DeepSeek Harness | `dsh` (`deepseek`) | `dsh plugin --profile web add @girapphe/dsh-plugin-memostem`, then points you to [MemoStem Settings](https://www.memostem.com/settings) to create the `MEMOSTEM_MCP_TOKEN` credential yourself |
 
 Detection looks for the host commands on `PATH` (`claude`, `codex`, `agy`,
 `gemini`, `opencode`, `dsh`, and `cursor`, `cursor-agent` or `grok`) and for a

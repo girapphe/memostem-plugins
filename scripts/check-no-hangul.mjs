@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 // This public repository must contain no Korean text (Hangul) in tracked files.
 // There is no allowlist: any Hangul fails.
 //
-// Usage: node scripts/check-no-hangul.mjs [--ref <git-rev>]
+// Usage: node scripts/check-no-hangul.mjs [--ref <git-rev>] [--cwd <dir>]
 // Default checks the Git index (what is staged or checked out, so it is correct
 // for pre-commit and for CI); --ref checks a commit tree (for example HEAD).
 
@@ -158,12 +158,25 @@ export function checkNoHangul({ cwd, ref } = {}) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-  const refIdx = process.argv.indexOf('--ref');
-  const ref = refIdx > 0 ? process.argv[refIdx + 1] : undefined;
+  const defaultRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  let cwd = defaultRoot;
+  let ref;
+  const argv = process.argv.slice(2);
   let result;
   try {
-    result = checkNoHangul({ cwd: root, ref });
+    for (let i = 0; i < argv.length; i += 1) {
+      const arg = argv[i];
+      if (arg === '--ref' || arg === '--cwd') {
+        const value = argv[i + 1];
+        if (!value || value.startsWith('--')) throw new Error(`${arg} requires a value`);
+        if (arg === '--ref') ref = value;
+        else cwd = path.resolve(value);
+        i += 1;
+      } else {
+        throw new Error(`unknown argument: ${arg}`);
+      }
+    }
+    result = checkNoHangul({ cwd, ref });
   } catch (error) {
     console.error(`Hangul check could not run: ${error.message}`);
     process.exit(2);

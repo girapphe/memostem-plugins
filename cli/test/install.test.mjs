@@ -158,15 +158,44 @@ test('Cursor install through a symlinked mcp.json updates the target and keeps t
   assert.deepEqual(Object.keys(JSON.parse(await readFile(target, 'utf8')).mcpServers), ['other', 'memostem']);
 });
 
-test('a dangling mcp.json symlink fails the Cursor host and is left in place', async (t) => {
+test('a dangling mcp.json symlink is flagged in dry-run, fails Cursor, and is left in place', async (t) => {
   const sandbox = await makeSandbox(t);
   const link = path.join(sandbox.home, '.cursor', 'mcp.json');
   await mkdir(path.dirname(link), { recursive: true });
   await symlink(path.join(sandbox.root, 'gone.json'), link);
+
+  const dry = makeContext(sandbox);
+  assert.equal(await main(['install', '--dry-run', '--host', 'cursor'], dry), 0);
+  assert.match(dry.stdout.text, /symlink to a missing file; left unchanged/u);
+
   const ctx = makeContext(sandbox);
   assert.equal(await main(['install', '-y', '--host', 'cursor'], ctx), 1);
   assert.match(ctx.stdout.text, /symlink to a missing file; left unchanged/u);
   assert.equal((await lstat(link)).isSymbolicLink(), true);
+});
+
+test('a Cursor config with a conflicting memostem URL warns and leaves it untouched', async (t) => {
+  const sandbox = await makeSandbox(t);
+  const file = path.join(sandbox.home, '.cursor', 'mcp.json');
+  await mkdir(path.dirname(file), { recursive: true });
+  const original = JSON.stringify({ mcpServers: { memostem: { url: 'https://example.test/mcp' } } });
+  await writeFile(file, original);
+  const ctx = makeContext(sandbox);
+  assert.equal(await main(['install', '-y', '--host', 'cursor'], ctx), 0);
+  assert.match(ctx.stdout.text, /has a different memostem entry; left unchanged/u);
+  assert.match(ctx.stdout.text, /warning Grok Build \/ Cursor/u);
+  assert.equal(await readFile(file, 'utf8'), original);
+});
+
+test('a directory at ~/.cursor/mcp.json fails Cursor without aborting other hosts', async (t) => {
+  const sandbox = await makeSandbox(t);
+  const file = path.join(sandbox.home, '.cursor', 'mcp.json');
+  await mkdir(file, { recursive: true });
+  const ctx = makeContext(sandbox);
+  assert.equal(await main(['install', '-y', '--host', 'cursor,dsh'], ctx), 1);
+  assert.match(ctx.stdout.text, /it is a directory, not a file; left unchanged/u);
+  assert.match(ctx.stdout.text, /failed +Grok Build \/ Cursor/u);
+  assert.match(ctx.stdout.text, /ok +DeepSeek Harness/u);
 });
 
 test('a Cursor config that is not valid JSON is reported and left alone', async (t) => {
@@ -230,6 +259,28 @@ test('home and config paths with spaces are planned and written as given', async
     await listTree(path.join(home, '.config', 'opencode', 'skills', 'memostem')),
     await listTree(skillSource),
   );
+});
+
+test('OpenCode protects a symlinked or regular-file skill target without crashing', async (t) => {
+  const sandbox = await makeSandbox(t);
+  const dest = path.join(sandbox.home, '.config', 'opencode', 'skills', 'memostem');
+  await mkdir(path.dirname(dest), { recursive: true });
+  await writeFile(dest, 'not a directory');
+  const fileCtx = makeContext(sandbox);
+  assert.equal(await main(['install', '--dry-run', '--host', 'opencode'], fileCtx), 0);
+  assert.match(fileCtx.stdout.text, /exists but is not the MemoStem skill; left unchanged/u);
+
+  const linkSandbox = await makeSandbox(t);
+  const target = path.join(linkSandbox.root, 'dotfiles-skill');
+  await mkdir(target, { recursive: true });
+  await writeFile(path.join(target, 'SKILL.md'), '---\nname: "memostem"\n---\n');
+  const linkDest = path.join(linkSandbox.home, '.config', 'opencode', 'skills', 'memostem');
+  await mkdir(path.dirname(linkDest), { recursive: true });
+  await symlink(target, linkDest);
+  const linkCtx = makeContext(linkSandbox);
+  assert.equal(await main(['install', '-y', '--host', 'opencode'], linkCtx), 0);
+  assert.match(linkCtx.stdout.text, /exists but is not the MemoStem skill; left unchanged/u);
+  assert.equal((await lstat(linkDest)).isSymbolicLink(), true);
 });
 
 test('an OpenCode config that is not plain JSON still gets the add command', async (t) => {

@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkMcpDiscovery } from './check-mcp-discovery.mjs';
+import { checkMcpDiscovery, checkToolNameDrift, readDiscoveryResponse } from './check-mcp-discovery.mjs';
 import { assertPortalManifest, assertPortalStage, stagePortalPackage } from './lib/portal-package.mjs';
 import { findSkillDrift, skillCopies, syncSkillCopies } from './lib/skill-copies.mjs';
 import { cliVersionFollowsRelease, nextCliVersion } from './lib/versions.mjs';
@@ -539,13 +539,39 @@ test('public files may publish only the shared support address', async (t) => {
 });
 
 test('connection guide access table must stay in sync with the contract', async (t) => {
-  const temporaryRoot = await copyRepository(t, 'tool-table');
-  const file = path.join(temporaryRoot, 'docs/mcp.md');
-  const guide = await readFile(file, 'utf8');
-  await writeFile(file, guide.replace(/^\| `suggest_knowledge_context` \|.*\n/mu, ''));
-  const result = runValidation(temporaryRoot);
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /access table must list suggest_knowledge_context/u);
+  await t.test('missing tool row', async (subtest) => {
+    const temporaryRoot = await copyRepository(subtest, 'tool-table');
+    const file = path.join(temporaryRoot, 'docs/mcp.md');
+    const guide = await readFile(file, 'utf8');
+    await writeFile(file, guide.replace(/^\| `suggest_knowledge_context` \|.*\n/mu, ''));
+    const result = runValidation(temporaryRoot);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /access table must list suggest_knowledge_context/u);
+  });
+  await t.test('extra stale tool row', async (subtest) => {
+    const temporaryRoot = await copyRepository(subtest, 'tool-table-extra');
+    const file = path.join(temporaryRoot, 'docs/mcp.md');
+    const guide = await readFile(file, 'utf8');
+    await writeFile(file, guide.replace(
+      '| `search_card_browser` |',
+      '| `removed_legacy_tool` | Signed in | Read | Stale row. |\n| `search_card_browser` |',
+    ));
+    const result = runValidation(temporaryRoot);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /must not list tools absent from the contract/u);
+  });
+  await t.test('availability group drift', async (subtest) => {
+    const temporaryRoot = await copyRepository(subtest, 'tool-table-availability');
+    const file = path.join(temporaryRoot, 'docs/mcp.md');
+    const guide = await readFile(file, 'utf8');
+    await writeFile(file, guide.replace(
+      '| `search_knowledge` | Signed in |',
+      '| `search_knowledge` | Signed out |',
+    ));
+    const result = runValidation(temporaryRoot);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /search_knowledge must be signed-in only in the access table/u);
+  });
 });
 
 test('every manifest must carry the release version', async (t) => {
@@ -707,4 +733,80 @@ test('docs must show the Codex login with every knowledge scope', async (t) => {
   const result = runValidation(temporaryRoot);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /README must document Codex OAuth with every knowledge scope/u);
+});
+
+test('version scripts update every manifest, preserve a newer CLI patch, and guard skill drift', async (t) => {
+  await t.test('set-version keeps a higher CLI patch in the same major.minor', async (subtest) => {
+    const temporaryRoot = await copyRepository(subtest, 'version-set-patch');
+    const cliPkgPath = path.join(temporaryRoot, 'cli/package.json');
+    const cliPkg = JSON.parse(await readFile(cliPkgPath, 'utf8'));
+    cliPkg.version = '1.0.5';
+    await writeFile(cliPkgPath, `${JSON.stringify(cliPkg, null, 2)}\n`);
+
+    const setResult = spawnSync(process.execPath, ['scripts/set-version.mjs', '1.0.2'], { cwd: temporaryRoot, encoding: 'utf8' });
+    assert.equal(setResult.status, 0, setResult.stderr);
+    assert.equal(JSON.parse(await readFile(path.join(temporaryRoot, 'server.json'), 'utf8')).version, '1.0.2');
+    assert.equal(JSON.parse(await readFile(cliPkgPath, 'utf8')).version, '1.0.5');
+
+    const checkResult = spawnSync(process.execPath, ['scripts/check-versions.mjs', '1.0.2'], { cwd: temporaryRoot, encoding: 'utf8' });
+    assert.equal(checkResult.status, 0, checkResult.stderr);
+    const mismatchResult = spawnSync(process.execPath, ['scripts/check-versions.mjs', '1.0.3'], { cwd: temporaryRoot, encoding: 'utf8' });
+    assert.equal(mismatchResult.status, 1);
+  });
+
+  await t.test('set-version advances CLI version on a new minor and rejects drifted skills or bad semver', async (subtest) => {
+    const temporaryRoot = await copyRepository(subtest, 'version-set-minor');
+    const badResult = spawnSync(process.execPath, ['scripts/set-version.mjs', '1.2'], { cwd: temporaryRoot, encoding: 'utf8' });
+    assert.equal(badResult.status, 1);
+
+    const setMinor = spawnSync(process.execPath, ['scripts/set-version.mjs', '1.1.0'], { cwd: temporaryRoot, encoding: 'utf8' });
+    assert.equal(setMinor.status, 0, setMinor.stderr);
+    assert.equal(JSON.parse(await readFile(path.join(temporaryRoot, 'cli/package.json'), 'utf8')).version, '1.1.0');
+
+    const driftFile = path.join(temporaryRoot, 'cli/skills/memostem/SKILL.md');
+    await writeFile(driftFile, `${await readFile(driftFile, 'utf8')}\ndrift\n`);
+    const drifted = spawnSync(process.execPath, ['scripts/set-version.mjs', '1.1.1'], { cwd: temporaryRoot, encoding: 'utf8' });
+    assert.equal(drifted.status, 1);
+    assert.match(drifted.stderr, /skills copies drift/u);
+  });
+});
+
+test('MCP discovery helpers parse JSON and SSE responses and detect tool name drift', async () => {
+  const contract = JSON.parse(await readFile(path.join(root, 'contracts/mcp-compatibility.json'), 'utf8'));
+  const complete = contract.tool_access.signed_out_discoverable.map((name) => ({ name }));
+  await checkToolNameDrift(contract, async () => ({ tools: complete }));
+  await assert.rejects(
+    checkToolNameDrift(contract, async () => ({ tools: complete.slice(1) })),
+    /contract signed_out_discoverable tools missing from live discovery/u,
+  );
+
+  // Unknown live tool fails anonymous discovery.
+  const resources = [{ uri: 'ui://memostem/knowledge-candidate-picker.html', mimeType: 'text/html;profile=mcp-app' }];
+  await assert.rejects(
+    checkMcpDiscovery(contract, async (method) => method === 'tools/list'
+      ? { tools: [...contract.anonymous_tools.map((name) => ({ name })), { name: 'undocumented_live_tool' }] }
+      : { resources }),
+    /live tools missing from contract tool_access/u,
+  );
+
+  const jsonRes = new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { tools: [] } }), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  });
+  assert.deepEqual(await readDiscoveryResponse(jsonRes, 'tools/list'), { tools: [] });
+
+  const sseRes = new Response('event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{"resources":[]}}\n\n', {
+    status: 200,
+    headers: { 'content-type': 'text/event-stream' },
+  });
+  assert.deepEqual(await readDiscoveryResponse(sseRes, 'resources/list'), { resources: [] });
+
+  const errRes = new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, error: { code: -32600, message: 'bad' } }), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  });
+  await assert.rejects(readDiscoveryResponse(errRes, 'tools/list'), /must return a discovery result/u);
+
+  const badStatus = new Response('nope', { status: 503 });
+  await assert.rejects(readDiscoveryResponse(badStatus, 'tools/list'), /HTTP status/u);
 });

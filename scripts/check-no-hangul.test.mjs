@@ -73,19 +73,38 @@ test('checks staged content even when the working tree is clean', () => {
   rmSync(cwd, { recursive: true });
 });
 
-test('fails loudly when a tracked file cannot be read', () => {
+test('fails loudly when a tracked file cannot be read', (t) => {
   const cwd = repo();
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
   git(cwd, 'update-index', '--add', '--cacheinfo', `100644,${'1'.repeat(40)},missing.md`);
   assert.throws(() => run(cwd), /cannot read tracked file missing\.md|git cat-file/u);
   const r = (() => {
     try {
-      execFileSync('node', [SCRIPT], { cwd, stdio: 'pipe' });
+      execFileSync('node', [SCRIPT, '--cwd', cwd], { cwd, stdio: 'pipe' });
+      return 0;
     } catch (e) {
       return e.status;
     }
   })();
-  assert.notEqual(r, 0);
-  rmSync(cwd, { recursive: true });
+  assert.equal(r, 2);
+});
+
+test('CLI exits 1 on Hangul in --cwd and exits 2 on invalid arguments', (t) => {
+  const cwd = repo();
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  put(cwd, 'note.md', `${SYLLABLE}\n`);
+  git(cwd, 'add', 'note.md');
+  const exitStatus = (args) => {
+    try {
+      execFileSync('node', [SCRIPT, ...args], { cwd, stdio: 'pipe' });
+      return 0;
+    } catch (e) {
+      return e.status;
+    }
+  };
+  assert.equal(exitStatus(['--cwd', cwd]), 1);
+  assert.equal(exitStatus(['--ref']), 2);
+  assert.equal(exitStatus(['--bogus']), 2);
 });
 
 test('detects enclosed CJK Hangul and Hangul tone marks', () => {

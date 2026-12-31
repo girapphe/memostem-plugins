@@ -1,5 +1,5 @@
 import { describeStep, formatCommand } from './plan.mjs';
-import { planMcpServersMerge, readTextIfExists, skillTargetState, writeJsonAtomic } from './config-files.mjs';
+import { inspectMcpServersFile, skillTargetState, writeJsonAtomic } from './config-files.mjs';
 
 // Child processes inherit the terminal directly. Their output (including any
 // OAuth prompts) never passes through this process, so nothing a host prints
@@ -21,7 +21,7 @@ async function runCommandStep(step, ctx, out) {
 
 async function mergeStep(step, ctx, out) {
   // Re-read at execution time: the file may have changed since the plan.
-  const merge = planMcpServersMerge(await readTextIfExists(step.file, ctx));
+  const merge = await inspectMcpServersFile(step.file, ctx);
   const current = { ...step, preview: merge };
   if (merge.status === 'create' || merge.status === 'add') {
     await writeJsonAtomic(step.file, merge.next, ctx);
