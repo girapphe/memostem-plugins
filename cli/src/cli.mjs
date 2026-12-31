@@ -34,6 +34,20 @@ MemoStem sign-in always happens inside each host (OAuth). This installer never
 asks for, reads, stores, or prints API tokens or other secrets.
 `;
 
+export async function confirmPrompt(question, input = process.stdin, output = process.stdout) {
+  const rl = createInterface({ input, output });
+  const abortController = new AbortController();
+  rl.once('close', () => abortController.abort());
+  try {
+    return /^y(es)?$/iu.test((await rl.question(question, { signal: abortController.signal })).trim());
+  } catch (error) {
+    if (error?.code === 'ABORT_ERR' || error?.code === 'ERR_USE_AFTER_CLOSE') return false;
+    throw error;
+  } finally {
+    rl.close();
+  }
+}
+
 // Everything that touches the machine goes through this context so tests can
 // substitute PATH, the home directory, the filesystem, and process spawning.
 export function defaultContext() {
@@ -54,14 +68,7 @@ export function defaultContext() {
       child.on('error', (error) => resolve({ status: null, error }));
       child.on('close', (status, signal) => resolve({ status, signal }));
     }),
-    confirm: async (question) => {
-      const rl = createInterface({ input: process.stdin, output: process.stdout });
-      try {
-        return /^y(es)?$/iu.test((await rl.question(question)).trim());
-      } finally {
-        rl.close();
-      }
-    },
+    confirm: (question) => confirmPrompt(question, process.stdin, process.stdout),
   };
 }
 
@@ -136,11 +143,22 @@ export async function main(argv, ctx = defaultContext()) {
   try {
     const { values, positionals } = parse(argv);
     const [command, ...rest] = positionals;
-    if (values.version && !command) {
+    if (values.help) {
+      out(HELP.trimEnd());
+      return 0;
+    }
+    if (values.version) {
+      if (command) throw new UsageError(`--version cannot be used with "${command}"`);
+      for (const flag of ['host', 'dry-run', 'yes']) {
+        if (values[flag] !== undefined) throw new UsageError(`--${flag} cannot be used with --version`);
+      }
       out(VERSION);
       return 0;
     }
-    if (values.help || !command) {
+    if (!command) {
+      for (const flag of ['host', 'dry-run', 'yes']) {
+        if (values[flag] !== undefined) throw new UsageError(`--${flag} requires the install command`);
+      }
       out(HELP.trimEnd());
       return 0;
     }

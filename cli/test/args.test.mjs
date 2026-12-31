@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
-import { HELP, VERSION, main } from '../src/cli.mjs';
+import { HELP, VERSION, confirmPrompt, main } from '../src/cli.mjs';
 import { UsageError, resolveHostIds } from '../src/hosts.mjs';
 import { makeContext, makeSandbox } from './helpers.mjs';
 
@@ -38,6 +39,13 @@ test('usage errors exit 2 without running anything', async (t) => {
     [['install', 'extra'], /unexpected argument "extra"/u],
     [['status', '--host', 'claude'], /--host is only valid with install/u],
     [['status', '--dry-run'], /--dry-run is only valid with install/u],
+    [['status', '--version'], /--version cannot be used with "status"/u],
+    [['install', '--version'], /--version cannot be used with "install"/u],
+    [['install', '-v'], /--version cannot be used with "install"/u],
+    [['--version', '--yes'], /--yes cannot be used with --version/u],
+    [['--dry-run'], /--dry-run requires the install command/u],
+    [['--host', 'claude'], /--host requires the install command/u],
+    [['--yes'], /--yes requires the install command/u],
   ]) {
     const ctx = makeContext(sandbox);
     assert.equal(await main(argv, ctx), 2, argv.join(' '));
@@ -60,4 +68,15 @@ test('host lists accept commas, repeats, aliases, case, and all', () => {
   );
   assert.throws(() => resolveHostIds(['nope']), UsageError);
   assert.throws(() => resolveHostIds(['']), UsageError);
+});
+
+test('confirmPrompt accepts y/yes, declines n/blank, and cancels cleanly on EOF', async () => {
+  for (const [text, expected] of [['y\n', true], ['YES\n', true], ['n\n', false], ['\n', false], [null, false]]) {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const pending = confirmPrompt('Apply this plan? [y/N] ', input, output);
+    if (text === null) input.end();
+    else input.end(text);
+    assert.equal(await pending, expected, JSON.stringify(text));
+  }
 });

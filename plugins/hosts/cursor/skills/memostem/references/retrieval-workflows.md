@@ -99,7 +99,7 @@ creates knowledge. Ask for a subject or let the user select one before retrieval
 The same intent expressed in another language is handled the same way.
 
 | Request |
-| --- | --- |
+| --- |
 | Find my approved MemoStem knowledge about EUV and summarize it with sources. |
 | Compare my approved notes on event loops and simulation loops. |
 | Quiz me here, one question at a time, using my approved knowledge about rain. |

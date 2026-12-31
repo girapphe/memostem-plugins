@@ -588,19 +588,35 @@ for (const requiredUrl of [
 }
 
 // Every tool in the contract must appear in the connection guide's access table
-// row (`tool` | availability | read/write) and in the README unless app-only.
+// row (`tool` | availability | read/write) with matching access group and
+// read/write status, with no extra or duplicate rows, and in the README unless app-only.
 const toolAccess = compatibilityContract.tool_access;
 const allKnownTools = [...toolAccess.signed_out_discoverable, ...toolAccess.signed_in_only, ...toolAccess.app_only];
 assert.equal(new Set(allKnownTools).size, allKnownTools.length, 'a tool may appear in only one access group');
 for (const tool of toolAccess.write_tools) assert.ok(allKnownTools.includes(tool), `write tool ${tool} must be a known tool`);
 for (const tool of toolAccess.optional_tools) assert.ok(allKnownTools.includes(tool), `optional tool ${tool} must be a known tool`);
+const accessSection = connectionGuide.split('## Tool access reference')[1]?.split('\n## ')[0] ?? '';
+const accessRows = accessSection.split('\n').filter((line) => line.startsWith('| `'));
+const documentedTools = accessRows.map((line) => line.match(/^\| `([^`]+)` \|/u)?.[1]).filter(Boolean);
+assert.equal(new Set(documentedTools).size, documentedTools.length, 'connection guide access table must not repeat a tool');
+const extraDocumentedTools = documentedTools.filter((tool) => !allKnownTools.includes(tool));
+assert.deepEqual(extraDocumentedTools, [], 'connection guide access table must not list tools absent from the contract');
 for (const tool of allKnownTools) {
-  const row = connectionGuide.split('\n').find((line) => line.startsWith(`| \`${tool}\` |`));
+  const row = accessRows.find((line) => line.startsWith(`| \`${tool}\` |`));
   assert.ok(row, `connection guide access table must list ${tool}`);
   const cells = row.split('|').map((cell) => cell.trim());
   assert.equal(/\bWrite\b/u.test(cells[3]), toolAccess.write_tools.includes(tool), `access table read/write must match the contract for ${tool}`);
-  if (toolAccess.app_only.includes(tool)) assert.match(cells[2], /App-only/u, `${tool} must be app-only in the access table`);
-  else assert.ok(readme.includes(tool) || tool === 'search_card_browser', `README must mention ${tool}`);
+  if (toolAccess.app_only.includes(tool)) {
+    assert.match(cells[2], /^App-only\b/u, `${tool} must be app-only in the access table`);
+  } else {
+    if (toolAccess.signed_out_discoverable.includes(tool)) {
+      assert.match(cells[2], /signed out/iu, `${tool} must be signed-out discoverable in the access table`);
+    } else {
+      assert.match(cells[2], /^Signed in\b/u, `${tool} must be signed-in only in the access table`);
+      assert.doesNotMatch(cells[2], /signed out|App-only/iu, `${tool} must not be marked signed-out or app-only in the access table`);
+    }
+    assert.ok(readme.includes(tool), `README must mention ${tool}`);
+  }
 }
 assert.ok(readme.includes('get_card_browser_map'), 'README must mention the app-only card browser topic map');
 assert.ok(readme.includes('search_card_browser'), 'README must mention the app-only card browser search');

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { chmod, lstat, mkdir, readFile, readdir, stat, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
-import { opencodeHasServer, planMcpServersMerge, skillTargetState, writeJsonAtomic } from '../src/config-files.mjs';
+import { inspectMcpServersFile, opencodeHasServer, planMcpServersMerge, skillTargetState, writeJsonAtomic } from '../src/config-files.mjs';
 import { MCP_URL, cursorDeepLink } from '../src/constants.mjs';
 import { makeContext, makeSandbox } from './helpers.mjs';
 
@@ -104,6 +104,37 @@ test('skill targets are installed, updated, or protected', async (t) => {
   assert.equal(await skillTargetState(dest, ctx), 'conflict');
   await writeFile(path.join(dest, 'SKILL.md'), '---\nname: "memostem"\ndescription: x\n---\n');
   assert.equal(await skillTargetState(dest, ctx), 'update');
+
+  // A regular file or symlink at the skill path is treated as a protected conflict.
+  const fileDest = path.join(sandbox.home, 'skills', 'file-memostem');
+  await writeFile(fileDest, 'user file');
+  assert.equal(await skillTargetState(fileDest, ctx), 'conflict');
+
+  const linkDest = path.join(sandbox.home, 'skills', 'link-memostem');
+  await symlink(dest, linkDest);
+  assert.equal(await skillTargetState(linkDest, ctx), 'conflict');
+
+  const danglingDest = path.join(sandbox.home, 'skills', 'dangling-memostem');
+  await symlink(path.join(sandbox.root, 'missing-skill'), danglingDest);
+  assert.equal(await skillTargetState(danglingDest, ctx), 'conflict');
+});
+
+test('inspectMcpServersFile reports dangling symlinks and directories as invalid', async (t) => {
+  const sandbox = await makeSandbox(t);
+  const ctx = makeContext(sandbox);
+  const link = path.join(sandbox.home, '.cursor', 'mcp.json');
+  await mkdir(path.dirname(link), { recursive: true });
+  await symlink(path.join(sandbox.root, 'missing.json'), link);
+  assert.deepEqual(await inspectMcpServersFile(link, ctx), {
+    status: 'invalid',
+    reason: 'it is a symlink to a missing file',
+  });
+  const dir = path.join(sandbox.home, '.cursor', 'dir-mcp.json');
+  await mkdir(dir, { recursive: true });
+  assert.deepEqual(await inspectMcpServersFile(dir, ctx), {
+    status: 'invalid',
+    reason: 'it is a directory, not a file',
+  });
 });
 
 test('the Cursor deep link encodes the remote server config', () => {

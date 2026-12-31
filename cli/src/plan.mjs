@@ -13,7 +13,7 @@ import {
   cursorDeepLink,
 } from './constants.mjs';
 import { hostById } from './hosts.mjs';
-import { opencodeHasServer, planMcpServersMerge, readTextIfExists, skillTargetState } from './config-files.mjs';
+import { inspectMcpServersFile, opencodeHasServer, readTextIfExists, skillTargetState } from './config-files.mjs';
 
 const run = (command, args, extra = {}) => ({ kind: 'run', command, args, ...extra });
 const note = (text) => ({ kind: 'note', text });
@@ -28,14 +28,18 @@ function opencodeConfigDir(ctx) {
 
 async function opencodeServerState(ctx) {
   const directory = opencodeConfigDir(ctx);
-  let unreadable = false;
   for (const name of ['opencode.json', 'opencode.jsonc']) {
     const file = ctx.path.join(directory, name);
-    const found = opencodeHasServer(await readTextIfExists(file, ctx));
-    if (found === true) return { configured: true, file };
-    if (found === null) unreadable = true;
+    let text;
+    try {
+      text = await readTextIfExists(file, ctx);
+    } catch (error) {
+      if (error?.code === 'EISDIR') continue;
+      throw error;
+    }
+    if (opencodeHasServer(text) === true) return { configured: true, file };
   }
-  return { configured: false, unreadable };
+  return { configured: false };
 }
 
 const builders = {
@@ -70,7 +74,7 @@ const builders = {
   ],
   cursor: async (ctx) => {
     const file = cursorConfigPath(ctx);
-    const preview = planMcpServersMerge(await readTextIfExists(file, ctx));
+    const preview = await inspectMcpServersFile(file, ctx);
     return [
       { kind: 'merge-mcp-json', file, preview },
       note(`One-click install for Cursor: ${cursorDeepLink()}`),

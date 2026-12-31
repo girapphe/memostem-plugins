@@ -36,7 +36,7 @@ rejected because agy warns that the root `AGENTS.md` and `GEMINI.md` are never
 loaded, and both must stay where they are for coding agents and Gemini CLI.
 
 `npm run check` is dependency-free and deterministic (no network). It validates
-both marketplaces, cross-platform metadata, one release version across every
+all three marketplaces, cross-platform metadata, one release version across every
 manifest, the Gemini extension and its `GEMINI.md`, the skill tree, MCP Registry
 metadata, the Antigravity plugin folder, the `cli/` installer package, the
 public/private boundary, symlinks, common secret patterns, and the
