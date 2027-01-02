@@ -81,8 +81,9 @@ Inbox, and the assistant tells you where each card went.
 - **Start without an account.** Keep up to ten selected cards in a private
   guest shelf for 90 days. The shelf is read-only in MemoStem; connecting moves
   its cards to your private pending Candidate Inbox for review.
-- **Keep knowledge teachable.** Create an atomic memo for one concept or a
-  question-and-answer draft for one retrieval question.
+- **Keep knowledge structured and teachable.** Save each idea in the format
+  that fits it—concept, procedure, comparison, mechanism, structure, claim and
+  evidence, question, event, or language expression—rather than flat prose.
 - **Reuse only your knowledge.** A read-authorized connection can retrieve the
   signed-in owner's confirmed knowledge and, only when explicitly requested,
   inspect its lifecycle state.
@@ -129,10 +130,16 @@ retrieval rules on every host.
 
 - Concept: “Save how rain forms as one concise concept card, with a definition
   and an example.”
+- Comparison: “Save a comparison of REST and GraphQL with clear criteria and
+  when to choose each.”
+- Procedure: “Save this deployment checklist as a procedure with steps,
+  failure modes, and done criteria.”
+- Expression: “Save the idiom ‘rule of thumb’ as a language expression with
+  nuance, examples, and common mistakes.”
 - Retrieval question: “Make one question-and-answer card about why cooling air
   forms water droplets, using what we just discussed.”
-- Selection first: “Show me candidates for the weather concepts we discussed
-  so I can choose which to keep.”
+- Selection first: “Show me candidates for the ideas we discussed so I can
+  choose which to keep.”
 
 When the picker offers direct save, eligible cards you select go to private
 My Knowledge. Duplicates, cards that need review, and chat saves wait in Inbox
@@ -246,9 +253,9 @@ server-side OpenAI API usage.
 
 MCP clients receive guidance to make one brief save offer at a
 natural stopping point when the current conversation produces independently
-teachable general knowledge: a concept, mechanism, general procedure,
-comparison, evidence-backed claim, knowledge question, historical event, or
-language expression. The installable plugin also includes an implicitly discoverable
+teachable general knowledge: a concept, general procedure, comparison,
+mechanism, system structure, evidence-backed claim, knowledge question,
+historical event, or language expression. The installable plugin also includes an implicitly discoverable
 `memostem` skill with the same behavior.
 
 The offer sends nothing and is not consent. The client may call a creation tool
@@ -376,17 +383,21 @@ link. `start_memostem` displays localized onboarding or owner topic labels;
   exact matches rank before registered aliases and keyword matches.
 - `get_knowledge_context`: retrieve canonical content, taxonomy, version, and
   selector-only provenance for exactly the selected item IDs across topics.
-- `create_knowledge_bundle_drafts`: create structured private drafts from a
-  specific suggestion the user confirmed, or material they directly asked to
-  save from the current conversation. Each bundle must use
-  `knowledge_scope: "general_knowledge"`.
+- `create_knowledge_bundle_drafts`: create structured private drafts across
+  all 9 general-knowledge types (`concept`, `procedure`, `comparison`,
+  `mechanism`, `structure`, `claim_evidence`, `question`, `event`,
+  `expression`; never `decision`) from a specific suggestion the user
+  confirmed, or material they directly asked to save from the current
+  conversation. Each bundle must use `knowledge_scope: "general_knowledge"`.
 - `review_knowledge_bundle_candidates`: present a bounded candidate selection
   before creation. The person chooses the cards and clicks **Add** or **Save**,
   as displayed. With direct save enabled, only the picker calls
   `confirm_knowledge_bundle_selection` with its signed selection.
   The picker confirms where each card went. In chat, use the confirmed result
   when available or direct the person to the picker’s save result.
-- `create_card_drafts`: compatible concept-card draft creation.
+- `create_card_drafts`: legacy compatibility fallback for flat concept drafts;
+  prefer `review_knowledge_bundle_candidates` or
+  `create_knowledge_bundle_drafts` for structured cards.
 - `suggest_knowledge_context`: before drafting, find suitable owner topics,
   tags, and related active cards. It does not approve knowledge or create
   relationships.

@@ -28,6 +28,38 @@ test('selected private-note AI organization stays consent-first in every public 
   }
 });
 
+test('all public skill copies document the 9 structured knowledge types without web URLs', async () => {
+  const copies = ['plugins/memostem/skills', ...skillCopies];
+  const types = [
+    'concept',
+    'procedure',
+    'comparison',
+    'mechanism',
+    'structure',
+    'claim_evidence',
+    'question',
+    'event',
+    'expression',
+  ];
+  for (const copy of copies) {
+    const skill = await readFile(path.join(root, copy, 'memostem/SKILL.md'), 'utf8');
+    const capture = await readFile(path.join(root, copy, 'memostem/references/capture-workflows.md'), 'utf8');
+    for (const type of types) {
+      assert.ok(skill.includes(`\`${type}\``), `${copy} SKILL.md must document ${type}`);
+      assert.ok(capture.includes(`\`${type}\``), `${copy} capture-workflows.md must document ${type}`);
+    }
+    assert.match(skill, /Never use `decision` for general knowledge/u, copy);
+    assert.match(capture, /Never use `decision` for general knowledge/u, copy);
+    assert.match(capture, /Prefer\s+`review_knowledge_bundle_candidates` or `create_knowledge_bundle_drafts`/u, copy);
+    assert.match(capture, /active-recall question/u, copy);
+    assert.match(capture, /aligned 1:1/u, copy);
+    assert.match(capture, /ASCII slug IDs/u, copy);
+    assert.match(capture, /BCP 47/u, copy);
+    assert.doesNotMatch(skill, /https?:\/\//u, `${copy} SKILL.md must not add web addresses`);
+    assert.doesNotMatch(capture, /https?:\/\//u, `${copy} capture-workflows.md must not add web addresses`);
+  }
+});
+
 async function copyRepository(t, label) {
   const temporaryRoot = await mkdtemp(path.join(os.tmpdir(), `memostem-${label}-`));
   t.after(() => rm(temporaryRoot, { recursive: true, force: true }));

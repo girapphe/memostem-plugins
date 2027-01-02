@@ -124,65 +124,54 @@ narrower case, or `prerequisite` when one must be understood first. Do not add
 a relation just to connect cards. With a single card, that card states the
 takeaway.
 
-**One concept card per idea.** By default, each idea becomes exactly one
-`knowledge_type: "concept"` card. Create a `knowledge_type: "question"`
-(question-and-answer flashcard) bundle only when the user asks for flashcards,
-questions, quiz items, or a question-and-answer format. Never create a memo
-plus a derived flashcard for the same fact by default; two cards with the same
-central question or the same answer are duplicates. When the user does ask for
-both formats of one idea, link the question to the concept with `derived_from`.
+**Choose the matching structured type.** Pick the `knowledge_type` that fits
+instead of defaulting to `concept` or flat prose: `concept`, `procedure`,
+`comparison`, `mechanism`, `structure`, `claim_evidence`, `question`, `event`,
+or `expression`. Never use `decision` for general knowledge. Create an answered
+`question` flashcard only when the user asks for flashcards, questions, or quiz
+items; never duplicate a card plus a derived flashcard by default (link with
+`derived_from` when both are requested). See
+[choose and fill the knowledge type](references/capture-workflows.md#choose-and-fill-the-knowledge-type)
+for each type's dedicated fields and validation rules.
 
 **The conversation's language.** Write `title`, `central_question`, `summary`,
-the definition, key points, examples, `topic`, and `tags` in the language the
-user and assistant actually wrote the conversation in, unless the user asks for
-another language. Decide from the conversation's messages only, not from this
-skill, the tool schema, the packaged examples, or the host locale: an English
-conversation gets English cards and a Korean conversation gets Korean cards.
-The subject being studied does not change this: a Korean conversation about
-English grammar gets Korean cards that quote the English expressions, and an
-English conversation about Spanish verbs gets English cards that quote the
-Spanish. Keep established technical terms, code, and proper nouns in their
-usual form.
+structured fields, `topic`, and `tags` in the conversation's language unless
+the user asks for another language. Decide from the conversation's messages
+only, not from this skill, tool schemas, examples, or host locale. The subject
+studied does not change this (e.g., a Korean chat about English grammar gets
+Korean cards quoting English expressions). Keep technical terms, code, and
+proper nouns in their usual form.
 
-**No format words in titles or tags.** A title names the subject, for example
-"Why CAP forces a choice under partition" in an English conversation, or the
-equivalent subject-only title in the language the cards are written in (see
-the conversation's language above, including a language the user asks for).
-Never prefix or suffix titles with format words such as memo, note, flashcard,
-recall, quiz, Q&A, or summary (or the equivalent word in the user's language),
-and never use them as tags. Tags name subjects (`tcp`, `distributed-systems`),
-not formats. `topic` is a readable subject name in the conversation's language,
-such as "Distributed systems", never a hyphenated conversation slug.
+**No format words in titles or tags.** Name the subject (e.g., "Why CAP forces
+a choice under partition"). Never add format words (memo, note, flashcard,
+recall, quiz, Q&A, summary, or their translations) to titles or tags. Tags name
+subjects (`tcp`, `distributed-systems`); `topic` is a readable subject name in
+the conversation's language, never a hyphenated slug.
 
 **Standalone and concise.**
 
-- Name the subject in the title and central question. Replace "the approach
-  above", "this platform", "the method above", or "what you just said" (or the
-  equivalent in the user's language) with the actual concrete subject before
-  saving.
-- Keep one claim or mechanism per card, with only the conditions and example
-  needed to understand it. A side fact belongs on the card only when the main
-  point is not understandable without it; a list of options, settings, or
-  related rules is several ideas, not one. Retain uncertainty from the
-  original explanation.
-- Keep the title to 60 characters or fewer: a short subject name or a brief
-  claim, not a full sentence with qualifiers. Keep the central question to one
-  sentence, the `summary` to one or two sentences (under about 280 characters),
-  the definition under about 600 characters, and at most five key points.
-- For a concept, consider one supported example, a non-example that marks the
-  boundary, and a misconception with its correction, as described in
-  [capture quality](references/capture-workflows.md#examples-boundaries-and-corrections).
-  Use empty arrays when not applicable or unsupported. Never fabricate evidence
-  or claim that the user holds a misconception.
+- Name the subject in `title` and `central_question`. Write `central_question`
+  as a real active-recall question, not a copy of the title. Replace "the
+  approach above", "this platform", or "what you just said" with the concrete
+  subject before saving.
+- Keep one claim, workflow, comparison, or mechanism per card, with only needed
+  conditions and examples; retain uncertainty.
+- Keep `title` <= 60 chars, `central_question` to one sentence, `summary` to
+  1-2 sentences (~280 chars). Populate the chosen type's dedicated fields
+  instead of flat prose; for `concept`, keep `definition` <= 600 chars, at most
+  five `key_points`, and consider `examples`, `non_examples`, and
+  `misconceptions` ([capture quality](references/capture-workflows.md#examples-boundaries-and-corrections)).
+  Leave unsupported optional arrays empty; never fabricate evidence or claim
+  the user holds a misconception.
 
 ## Decide whether to offer
 
 Offer only when all of these are true:
 
-- The current exchange contains a factual concept, mechanism, general
-  procedure, comparison, evidence-backed claim, knowledge question, historical
-  event, or language expression that can be taught independently and passes
-  the worth-keeping tests above.
+- The current exchange contains a factual concept, general procedure,
+  comparison, mechanism, system or component structure, evidence-backed claim,
+  knowledge question, historical event, or language expression that can be
+  taught independently and passes the worth-keeping tests above.
 - The exact material can be named in one short clause.
 - The answer is complete enough that the offer does not interrupt the user's
   task.
@@ -306,27 +295,28 @@ this explanation as one atomic memo draft."
 
 ## Create the drafts
 
-After consent and a successful connection check, call
-`create_knowledge_bundle_drafts` (or, in an MCP Apps host,
-`review_knowledge_bundle_candidates` as described above) with only the
-selected material, written by
-the rules above. A request to create both atomic memos and flashcards
-authorizes both formats; otherwise do not create duplicate formats or extra
-bundles just to reach a target count.
+After consent and a successful connection check, prefer
+`review_knowledge_bundle_candidates` (in an MCP Apps host) or
+`create_knowledge_bundle_drafts` with rich `structured_content` fields matching
+`knowledge_type`. Do not fall back to legacy `create_card_drafts` when bundle
+tools are available, and never use it to flatten structured bundles. A request
+for both a card and a flashcard authorizes both; otherwise do not duplicate
+formats or pad counts.
 
 Every bundle includes `knowledge_scope: "general_knowledge"`, `title`,
-`central_question`, `summary`, `topic`, `tags`, `bundle_schema_version: 1`, and
-`structured_content` whose `type` matches `knowledge_type`. A question bundle
-also needs `structured_content.question`, its answer in `answer_summary`, and
-`structured_content.status: "answered"`. Generate one opaque `request_id` for
-the logical save and retain it with the exact payload for retries. Provenance
-uses selectors only: never send a transcript, message history, secrets,
-credentials, or hidden content. Follow
-[build the payload](references/capture-workflows.md#build-the-payload) for
-`provider`, provenance, relations, merge or update proposals, and limits, and
-read the packaged [concept and question example](references/atomic-memo-flashcard.json)
-for the complete object shapes. That example shows the explicit request for
-both a memo and a flashcard; by default create only the concept.
+`central_question`, `knowledge_type` (one of the 9 types, never `decision`),
+`summary`, `topic`, `tags`, `bundle_schema_version: 1`, and populated
+`structured_content` matching `knowledge_type` (never an empty shell). A Q&A
+flashcard uses `knowledge_type: "question"`, `structured_content.question`,
+`answer_summary`, and `structured_content.status: "answered"`. Generate one
+opaque `request_id` and retain the exact payload for retries. Provenance uses
+selectors only: never send transcripts, message history, secrets, credentials,
+or hidden content. Follow
+[choose and fill the knowledge type](references/capture-workflows.md#choose-and-fill-the-knowledge-type)
+and [build the payload](references/capture-workflows.md#build-the-payload), and
+read [concept and question example](references/atomic-memo-flashcard.json) for
+wrapper and relation shapes (it shows both a concept and a derived flashcard;
+by default create one card in the best-fitting type).
 
 ## Confirm the result without duplicating it
 
