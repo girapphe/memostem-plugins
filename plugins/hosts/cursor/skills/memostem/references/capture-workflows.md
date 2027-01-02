@@ -103,43 +103,72 @@ reviews into smaller requests and save only the selected candidates in each.
 
 ## Make the selected idea stand alone
 
-- Name the concept in the title and central question. Replace phrases such as
-  “the approach above” with the actual subject.
-- Keep one claim or mechanism per concept, with only the conditions and example
-  needed to understand it. Retain uncertainty from the original explanation.
+- Name the concrete subject in `title` and `central_question`. Write
+  `central_question` as a real active-recall question that prompts recalling
+  the core point, never a copy or trivial rewording of `title`. Replace phrases
+  such as “the approach above” with the actual subject.
+- Keep one claim, workflow, comparison, mechanism, or expression per card, with
+  only the conditions and examples needed to understand it. Retain uncertainty
+  from the original explanation.
 - When there is more than one card, write the takeaway card first: its summary
   states the conversation's overall conclusion.
-- Choose a concept bundle for an atomic memo by default. Create an answered
-  question bundle only when the user asks for flashcards or questions. Do not
-  create both for the same fact unless requested.
+- Pick the `knowledge_type` that best matches the selected knowledge
+  (`concept`, `procedure`, `comparison`, `mechanism`, `structure`,
+  `claim_evidence`, `question`, `event`, or `expression`; never `decision`).
+  Create an answered `question` flashcard only when the user asks for
+  flashcards or questions. Do not create both a structured card and a derived
+  flashcard for the same fact unless requested.
 - Write in the conversation's language and keep format words out of titles and
   tags, as SKILL.md describes.
 - Use the existing [payload examples](atomic-memo-flashcard.json) and live schema.
   Replace fixture content and IDs. Do not invent citations or evidence.
 
+## Choose and fill the knowledge type
+
+MemoStem preserves all 9 general-knowledge structured types natively. Always
+match `structured_content.type` to `knowledge_type`, populate its dedicated
+structured fields instead of dumping flat prose, and never submit an empty
+shell (such as `{ "type": "procedure" }`). Leave unsupported optional arrays as
+`[]` rather than inventing facts. Never use `decision` for general knowledge.
+
+| `knowledge_type` | Use when | Key `structured_content` fields and rules |
+| --- | --- | --- |
+| `concept` | Explaining a core idea, principle, definition, or rule | `definition`, `key_points[]`, `examples[]`, `non_examples[]`, `misconceptions[{claim, correction}]`. |
+| `procedure` | Capturing a repeatable how-to workflow, runbook, or checklist | `goal`, `prerequisites[]`, ordered `steps[{title, detail}]`, `branches[{condition, action}]`, `failure_modes[{symptom, response}]`, `done_when[]`. |
+| `comparison` | Contrasting two or more options, methods, or concepts | `targets[]` (at least 2), `criteria[{name, values[]}]` with every `values[]` aligned 1:1 in order and length with `targets[]`, `commonalities[]`, `differences[]`, `choice_guide[{condition, recommendation}]`. |
+| `mechanism` | Explaining how or why a causal or multi-stage process unfolds | `causes[]`, ordered `stages[{title, detail}]`, `results[]`, `conditions[]`, `exceptions[]`. |
+| `structure` | Describing architecture, anatomy, layers, or part-whole taxonomy | `purpose`, `components[{id, label, role, parent_id?}]` using ASCII slug IDs (`[A-Za-z0-9._:-]+`, e.g. `comp_1`), `relations[{source_id, target_id, label}]` referencing defined component IDs, `boundaries[]`. |
+| `claim_evidence` | Recording an argument, finding, or evidence-backed conclusion | `claim`, `evidence[{statement, source?}]`, `counterevidence[]`, `scope[]`, `limitations[]`, optional `confidence`. |
+| `question` | Capturing an inquiry question or user-requested Q&A flashcard | `question`, `context`, `known_facts[]`, `hypotheses[]`, `next_steps[]`, `answer_summary`, `status` (use `"answered"` with `answer_summary` for flashcards or resolved questions). |
+| `event` | Documenting a historical or notable event and its impact | `event`, `occurred_at`, optional `chronology{start, end?, precision}` (include `end` only when `precision` is `"range"`), `context`, `causes[]`, `changes[]`, `consequences[]`. |
+| `expression` | Saving vocabulary, an idiom, a grammar pattern, or phrasing | `expression`, BCP 47 `language` tag (`en`, `ko`, `ja`, `zh-CN`; never a full language name), `pronunciation`, `meanings[]`, `translations[{language, text}]` (BCP 47 `language`), `register`, `nuance`, `usage_contexts[]`, `examples[{text, translation?, note?}]`, `contrasts[{expression, difference}]`, `common_mistakes[{incorrect, correction}]`. |
+
 ## Build the payload
 
-After consent and a successful connection check, call
-`create_knowledge_bundle_drafts` with only the selected material.
+After consent and a successful connection check, prefer
+`review_knowledge_bundle_candidates` (in MCP Apps hosts) or
+`create_knowledge_bundle_drafts` with only the selected material and populated
+structured fields.
 
-- An atomic memo is one `knowledge_type: "concept"` bundle: a standalone title,
-  one central question, and a short definition. Add necessary key points and
-  consider `examples`, `non_examples`, and `misconceptions` as described
+- Pick the `knowledge_type` from the table above that fits the material. For a
+  `concept` card, write a standalone title, an active-recall `central_question`,
+  a short `definition`, necessary `key_points`, and consider `examples`,
+  `non_examples`, and `misconceptions` as described
   [below](#examples-boundaries-and-corrections). Avoid references such as
   "as above" or "this platform" without naming the subject.
-- A question-and-answer flashcard is one `knowledge_type: "question"` bundle,
-  created only when the user asks for one. Put one retrieval question in
-  `central_question` and `structured_content.question`, its concise answer in
-  `answer_summary`, and set `structured_content.status: "answered"`. This is a
-  knowledge-question draft, not a separate `flashcard` schema or automatic
+- For a user-requested question-and-answer flashcard, use
+  `knowledge_type: "question"`, put one retrieval question in
+  `central_question` and `structured_content.question`, put its concise answer
+  in `answer_summary`, and set `structured_content.status: "answered"`. This is
+  a knowledge-question draft, not a separate `flashcard` schema or automatic
   practice enrollment.
 - Add `relations` only when the selected material itself states the link, and
   never to raise a count. Link a supporting card to the takeaway card with
   `supports` (outgoing from the supporting card), or use `generalizes` from the
-  takeaway to a narrower case. When the user requested a memo and its
+  takeaway to a narrower case. When the user requested a structured card and its
   flashcard in the same request, give the question bundle a `derived_from`
-  relation with `target_kind: "draft"` and the memo's `client_bundle_id` as
-  `target_id`. Use `prerequisite` when one selected item must be understood
+  relation with `target_kind: "draft"` and the source card's `client_bundle_id`
+  as `target_id`. Use `prerequisite` when one selected item must be understood
   before another: the prerequisite item is the source, so use `outgoing` on it
   or `incoming` on the dependent item. A `draft` target must be in the same
   request; to link an item that is already approved, use
@@ -148,10 +177,11 @@ After consent and a successful connection check, call
   `resolution_proposal` with `merge` or `update` instead. Do not propose causal
   relations from conversation text alone; they need selector evidence and an
   explicit review. Use only relation types in the live schema.
-- For either format, include `knowledge_scope: "general_knowledge"`, `title`,
-  `central_question`, `summary`, `topic`, `tags`, `bundle_schema_version: 1`,
-  and `structured_content` with a `type` matching `knowledge_type`. Use distinct
-  `client_bundle_id` values. Do not invent fields such as `front` or `back`.
+- For every type, include `knowledge_scope: "general_knowledge"`, `title`,
+  `central_question`, `knowledge_type`, `summary`, `topic`, `tags`,
+  `bundle_schema_version: 1`, and `structured_content` with a `type` matching
+  `knowledge_type`. Use distinct `client_bundle_id` values. Do not invent
+  fields such as `front` or `back`.
 - Set `provider` to the actual host (`chatgpt`, `claude` for Claude and Claude
   Code, or `gemini`; `other` for every other host, including Codex, Cursor,
   Kimi, and Grok). The schema accepts no other value. Generate one opaque `request_id` for
@@ -161,18 +191,23 @@ After consent and a successful connection check, call
   host does not supply one. IDs contain only letters, digits, `.`, `_`, `:`, or
   `-`, never conversation text.
 - Read the packaged [concept and question example](atomic-memo-flashcard.json)
-  for the complete object shapes, then follow the live tool schema if it has
-  changed. It shows an explicit request for both a memo and a flashcard of one
-  idea; by default create only the concept. Replace the example IDs and
-  content; never submit the fixture as a user's selection. Use at most 50
-  bundles per call and keep each idea concise.
+  for the complete wrapper and relation shapes, then follow the live tool
+  schema for all 9 types. That fixture shows an explicit request for both a
+  concept card and a derived flashcard of one idea; by default create one card
+  using the best-fitting `knowledge_type`. Replace the example IDs and content;
+  never submit the fixture as a user's selection. Use at most 50 bundles per
+  call and keep each idea concise.
 - Provenance uses selectors only. Never send a transcript, message history,
   secrets, credentials, hidden content, or material inferred from a conversation
   the host did not explicitly provide for this request. Do not claim the source
   conversation's identity when the host does not supply an opaque reference.
   Omit optional evidence unless its source or selector is known; do not
-  fabricate evidence. `create_card_drafts` is a compatibility fallback for
-  concept drafts only, not a way to flatten a requested question bundle.
+  fabricate evidence.
+- `create_card_drafts` is a legacy compatibility fallback only. Prefer
+  `review_knowledge_bundle_candidates` or `create_knowledge_bundle_drafts`
+  whenever available, and never fall back to `create_card_drafts` to flatten a
+  structured bundle or bypass a schema validation error; fix the structured
+  fields against the live schema instead.
 
 Optional `validate_knowledge_bundle` or `preview_knowledge_bundle` calls can
 check a selected bundle before storage. Both are transient, not successful
@@ -240,10 +275,11 @@ The same intent expressed in another language is handled the same way.
 
 | Request | Expected behavior |
 | --- | --- |
-| Save the explanation of why cooling air forms droplets as one concept draft. | Save only that explanation; the request is specific consent. |
-| Save what's worth keeping from this conversation. | Save at most 3 eligible concept cards, takeaway first, in the conversation's language; if none qualify, save nothing and say so. |
-| Show candidates from the concepts we just discussed; let me choose. | Present candidates with none selected; wait for selection. |
-| Save only candidates 1 and 3 as question-and-answer drafts. | Create exactly those question bundles, then report pending review. |
+| Save the explanation of why cooling air forms droplets as one mechanism draft. | Save that process as a `mechanism` bundle (`causes`, ordered `stages`, `results`); the request is specific consent. |
+| Save this comparison of REST and GraphQL. | Save one `comparison` bundle with `targets`, 1:1 aligned `criteria[].values`, and `choice_guide`. |
+| Save what's worth keeping from this conversation. | Save at most 3 eligible structured cards (matching each idea's `knowledge_type`), takeaway first, in the conversation's language; if none qualify, save nothing and say so. |
+| Show candidates from the ideas we just discussed; let me choose. | Present candidates with none selected; wait for selection. |
+| Save only candidates 1 and 3 as question-and-answer drafts. | Create exactly those `question` bundles (`status: "answered"`), then report pending review. |
 
 A bare “remember useful things” allows future offers, not automatic capture.
 If material is ineligible or unavailable in the provided conversation context,

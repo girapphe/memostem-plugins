@@ -29,7 +29,7 @@
       "Conversation-time knowledge detection",
       "Clear consent before any transfer",
       "Owner-scoped lifecycle context retrieval",
-      "Private pending atomic memo and question-and-answer drafts"
+      "Structured general-knowledge drafts across nine formats"
     ],
     "brandColor": "#21124D",
     "defaultPrompt": [

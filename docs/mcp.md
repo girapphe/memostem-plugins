@@ -94,7 +94,7 @@ for every Write tool.
 | `create_knowledge_bundle_drafts` | Discoverable signed out, runs after OAuth | Write | Creates pending drafts in Inbox after clear consent; cannot approve or publish. |
 | `save_private_note` | Signed in with `knowledge:drafts:create` | Write | Saves only the explicitly selected verbatim text directly to private My Knowledge; retries reuse one request ID. |
 | `undo_private_note_save` | Signed in with `knowledge:drafts:create` | Write | Moves the note from its save receipt to recoverable Trash after the person asks to undo. |
-| `create_card_drafts` | Discoverable signed out, runs after OAuth | Write | Compatible pending card drafts, same consent rules. |
+| `create_card_drafts` | Discoverable signed out, runs after OAuth | Write | Legacy compatibility fallback for flat concept drafts; prefer `create_knowledge_bundle_drafts` or `review_knowledge_bundle_candidates`. |
 | `review_knowledge_bundle_candidates` | Signed in | Read (opens picker) | Shows candidates for selection; the person's click does the saving. |
 | `search_knowledge` | Signed in | Read | Searches active approved owner knowledge. |
 | `list_knowledge_catalog` | Signed in | Read | Pages owner topic and tag IDs without card bodies. |
@@ -215,8 +215,9 @@ and `deleted` state. The owner can also manage saved cards through
 `receipt_url` under `/my-knowledge/saves/{batchId}`, including restoration
 within the 14-day Trash recovery window.
 
-For a chat save, call `create_knowledge_bundle_drafts` or `create_card_drafts`
-with the explicitly agreed selection. New drafts wait in Inbox. With the
+For a chat save, prefer `create_knowledge_bundle_drafts` with the explicitly
+agreed structured selection (`create_card_drafts` is a legacy compatibility
+fallback only). New drafts wait in Inbox. With the
 flag enabled, both tools include `save_status` and `destinations` alongside
 the legacy fields `status`, `batch_id`, `created`, `bundle_count` or
 `draft_count`, `review_path`, `review_url`, and `review_flags`. Use
@@ -299,8 +300,9 @@ record a `reused` lifecycle event; other lifecycle reads are inspection.
 
 Draft-authorized MCP initialization tells the client to make one brief,
 benefit-focused offer when the current exchange produces an independently
-teachable concept, mechanism, general procedure, comparison, evidence-backed
-claim, knowledge question, historical event, or language expression. The client should name the material instead
+teachable concept, general procedure, comparison, mechanism, system or component
+structure, evidence-backed claim, knowledge question, historical event, or
+language expression. The client should name the material instead
 of expecting the person to remember MemoStem, card, or tool terminology.
 
 The offer itself sends nothing. A creation tool may run only after a clear
@@ -571,10 +573,20 @@ not a payload to submit automatically.
   rejected; use `resolution_proposal`. Relations are confirmed only when the
   person approves the drafts.
 - Every bundle requires `knowledge_scope: "general_knowledge"`, a title,
-  central question, summary, topic, tags, `bundle_schema_version: 1`, and a
-  `structured_content.type` matching `knowledge_type`. The remaining supported
-  types are `procedure`, `comparison`, `mechanism`, `structure`,
-  `claim_evidence`, `event`, and `expression`; use the live schema for those.
+  an active-recall `central_question` (not a copy of the title), summary,
+  topic, tags, `bundle_schema_version: 1`, and a `structured_content.type`
+  matching `knowledge_type`. MemoStem preserves all 9 general-knowledge types
+  natively: `concept`, `procedure`, `comparison`, `mechanism`, `structure`,
+  `claim_evidence`, `question`, `event`, and `expression` (never `decision`).
+  Prefer `review_knowledge_bundle_candidates` or
+  `create_knowledge_bundle_drafts` with populated dedicated fields over legacy
+  `create_card_drafts`:
+  - `procedure`: ordered `steps[{title, detail}]`, `branches`, `failure_modes`, `done_when`.
+  - `comparison`: `targets[]` aligned 1:1 with `criteria[].values[]`, plus `choice_guide`.
+  - `mechanism`: `causes`, ordered `stages[{title, detail}]`, `results`, `exceptions`.
+  - `structure`: ASCII slug `components[].id` (e.g. `comp_1`), `label`, `role`, `parent_id`, and matching `relations[{source_id, target_id, label}]`.
+  - `expression`: BCP 47 `language` tag (`en`, `ko`, `ja`, etc.), `meanings`, `translations`, `examples`, `contrasts`, `common_mistakes`.
+  - `claim_evidence`, `question`, `event`: populate their dedicated structured fields instead of flat prose (use the live schema for exact constraints).
 - Set `provider` to `other` in Codex or Grok, or the actual `chatgpt`, `claude`, or
   `gemini` host. Use opaque IDs and `provenance.type: "current_conversation"`.
   The current selection can include a lesson the user explicitly quoted into
